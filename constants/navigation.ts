@@ -89,7 +89,7 @@ export const CRM_NAV_ITEMS: NavItemConfig[] = [
 
 export const PORTAL_NAV_ITEMS: NavItemConfig[] = [
   {
-    id: "portal",
+    id: "portal-status",
     label: "My Status",
     href: APP_ROUTES.PORTAL,
     icon: "shield-check",
@@ -97,7 +97,7 @@ export const PORTAL_NAV_ITEMS: NavItemConfig[] = [
     roles: ["CUSTOMER"],
   },
   {
-    id: "portal",
+    id: "portal-profile",
     label: "Business Profile",
     href: APP_ROUTES.PORTAL_PROFILE,
     icon: "briefcase",
@@ -105,7 +105,7 @@ export const PORTAL_NAV_ITEMS: NavItemConfig[] = [
     roles: ["CUSTOMER"],
   },
   {
-    id: "portal",
+    id: "portal-updates",
     label: "Updates",
     href: APP_ROUTES.PORTAL_NOTIFICATIONS,
     icon: "bell",

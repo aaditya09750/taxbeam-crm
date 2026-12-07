@@ -43,32 +43,31 @@ export function Select({ options, value, onChange, placeholder = "Select...", cl
       </button>
 
       {open && (
-        <div
-          role="listbox"
-          className="scrollbar-thin overscroll-contain absolute left-0 right-0 z-50 mt-1.5 max-h-60 overflow-y-auto rounded-[18px] border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-float)]"
-        >
-          {options.map((opt) => {
-            const active = opt.value === value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-[11px] px-3 py-2.5 text-left text-sm transition-colors",
-                  active ? "bg-lime-tint font-medium text-forest" : "text-ink-soft hover:bg-surface-muted",
-                )}
-              >
-                <span className="truncate">{opt.label}</span>
-                {active && <Icon name="check" size={15} className="text-forest" />}
-              </button>
-            );
-          })}
+        <div className="absolute left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-[18px] border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-float)]">
+          <div role="listbox" className="scrollbar-thin overscroll-contain max-h-56 overflow-y-auto pr-1">
+            {options.map((opt) => {
+              const active = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-[11px] px-3 py-2.5 text-left text-sm transition-colors",
+                    active ? "bg-lime-tint font-medium text-forest" : "text-ink-soft hover:bg-surface-muted",
+                  )}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <Icon name="check" size={15} className="text-forest" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

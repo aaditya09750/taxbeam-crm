@@ -25,7 +25,7 @@ export function FilterBar({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <span className="grid size-8 place-items-center rounded-full bg-surface-muted text-forest">
-            <Icon name="filter" size={15} />
+            <Icon name="sliders-horizontal" size={15} />
           </span>
           <h2 className="text-sm font-medium text-ink">Filters &amp; Search</h2>
         </div>

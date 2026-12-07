@@ -108,6 +108,7 @@ export function FollowUpsContent() {
         data={filtered}
         columns={columns}
         getRowKey={(row) => row.id}
+        emptyIcon={items.length > 0 ? "search-x" : "calendar-clock"}
         renderMobileCard={(row) => (
           <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
             <div className="flex items-start justify-between gap-2">

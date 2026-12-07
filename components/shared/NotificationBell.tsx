@@ -53,7 +53,7 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-1.5rem)] max-w-sm rounded-[22px] border border-line-strong bg-surface p-3 shadow-[var(--shadow-float)]">
+        <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-1.5rem)] max-w-sm overflow-hidden rounded-[22px] border border-line-strong bg-surface p-3 shadow-[var(--shadow-float)]">
           <div className="flex items-center justify-between border-b border-line pb-2.5 px-1">
             <span className="text-sm font-medium text-ink">Notifications</span>
             {unreadCount > 0 && (

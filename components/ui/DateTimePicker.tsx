@@ -212,143 +212,145 @@ export function DateTimePicker({
               ref={popoverRef}
               style={coords.isDesktop ? { top: coords.top, left: coords.left } : undefined}
               className={cn(
-                "pointer-events-auto fixed inset-x-3 bottom-3 max-h-[82svh] overflow-y-auto scrollbar-thin rounded-[24px] border border-line-strong bg-surface p-3.5 shadow-[var(--shadow-float)]",
-                "sm:inset-auto sm:bottom-auto sm:overflow-hidden sm:p-4",
+                "pointer-events-auto fixed inset-x-3 bottom-3 flex max-h-[82svh] flex-col overflow-hidden rounded-[24px] border border-line-strong bg-surface p-3.5 shadow-[var(--shadow-float)]",
+                "sm:inset-auto sm:bottom-auto sm:p-4",
                 mode === "datetime" ? "sm:w-[416px]" : "sm:w-[300px]",
               )}
             >
-              <div
-                className={cn("grid grid-cols-1 gap-3", mode === "datetime" && "sm:grid-cols-[1fr_132px] sm:gap-3.5")}
-              >
-                {/* Calendar Month Grid */}
-                <div className="min-w-0">
-                  <div className="flex items-center justify-between gap-2 pb-2.5">
-                    <span className="text-sm font-medium text-ink tracking-tight">{monthLabel}</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => shiftMonth(-1)}
-                        aria-label="Previous month"
-                        className="grid size-8 place-items-center rounded-full bg-surface-muted text-ink-soft transition-colors hover:bg-lime hover:text-ink"
-                      >
-                        <Icon name="chevron-left" size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => shiftMonth(1)}
-                        aria-label="Next month"
-                        className="grid size-8 place-items-center rounded-full bg-surface-muted text-ink-soft transition-colors hover:bg-lime hover:text-ink"
-                      >
-                        <Icon name="chevron-right" size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-7 gap-1 text-center">
-                    {WEEKDAYS.map((day) => (
-                      <span key={day} className="py-1 text-[11px] font-medium text-muted">
-                        {day}
-                      </span>
-                    ))}
-
-                    {calendarCells.map((cell) => {
-                      const selected = parsedValue ? isSameCalendarDay(cell.date, parsedValue) : false;
-                      const disabled = minToday && isDayBeforeToday(cell.date);
-
-                      return (
+              <div className="scrollbar-thin overscroll-contain flex-1 min-h-0 overflow-y-auto pr-0.5 sm:overflow-visible sm:pr-0">
+                <div
+                  className={cn("grid grid-cols-1 gap-3", mode === "datetime" && "sm:grid-cols-[1fr_132px] sm:gap-3.5")}
+                >
+                  {/* Calendar Month Grid */}
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2 pb-2.5">
+                      <span className="text-sm font-medium text-ink tracking-tight">{monthLabel}</span>
+                      <div className="flex items-center gap-1">
                         <button
-                          key={cell.key}
                           type="button"
-                          disabled={disabled}
-                          onClick={() => handleSelectDay(cell.date)}
-                          className={cn(
-                            "grid h-9 w-full place-items-center rounded-full text-xs tabular-metrics transition-all",
-                            disabled && "opacity-30 cursor-not-allowed",
-                            !cell.inMonth && !selected && "text-subtle",
-                            cell.inMonth && !selected && "text-ink hover:bg-surface-muted",
-                            cell.isToday && !selected && "border border-forest/40 font-semibold text-forest",
-                            selected && "bg-lime font-semibold text-ink ring-1 ring-lime-ring shadow-xs",
-                          )}
+                          onClick={() => shiftMonth(-1)}
+                          aria-label="Previous month"
+                          className="grid size-8 place-items-center rounded-full bg-surface-muted text-ink-soft transition-colors hover:bg-lime hover:text-ink"
                         >
-                          {cell.dayNumber}
+                          <Icon name="chevron-left" size={15} />
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => shiftMonth(1)}
+                          aria-label="Next month"
+                          className="grid size-8 place-items-center rounded-full bg-surface-muted text-ink-soft transition-colors hover:bg-lime hover:text-ink"
+                        >
+                          <Icon name="chevron-right" size={15} />
+                        </button>
+                      </div>
+                    </div>
 
-                {/* Scrollable Time Rail (custom thin sage scrollbar) */}
-                {mode === "datetime" && (
-                  <div className="border-t border-line pt-2.5 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
-                    <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Time Slot</p>
-                    <div className="scrollbar-thin max-h-40 sm:max-h-[238px] space-y-1 overflow-y-auto pr-1">
-                      {TIME_SLOTS.map((slot) => {
-                        const active = parsedValue !== null && slot.value === activeTimeKey;
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                      {WEEKDAYS.map((day) => (
+                        <span key={day} className="py-1 text-[11px] font-medium text-muted">
+                          {day}
+                        </span>
+                      ))}
+
+                      {calendarCells.map((cell) => {
+                        const selected = parsedValue ? isSameCalendarDay(cell.date, parsedValue) : false;
+                        const disabled = minToday && isDayBeforeToday(cell.date);
+
                         return (
                           <button
-                            key={slot.value}
+                            key={cell.key}
                             type="button"
-                            onClick={() => handleSelectTime(slot.hour, slot.minute)}
+                            disabled={disabled}
+                            onClick={() => handleSelectDay(cell.date)}
                             className={cn(
-                              "flex w-full items-center justify-between rounded-[11px] px-2.5 py-2 text-xs tabular-metrics transition-colors",
-                              active
-                                ? "bg-lime-tint border border-lime-ring/70 font-semibold text-forest"
-                                : "text-ink-soft hover:bg-surface-muted",
+                              "grid h-9 w-full place-items-center rounded-full text-xs tabular-metrics transition-all",
+                              disabled && "opacity-30 cursor-not-allowed",
+                              !cell.inMonth && !selected && "text-subtle",
+                              cell.inMonth && !selected && "text-ink hover:bg-surface-muted",
+                              cell.isToday && !selected && "border border-forest/40 font-semibold text-forest",
+                              selected && "bg-lime font-semibold text-ink ring-1 ring-lime-ring shadow-xs",
                             )}
                           >
-                            <span>{slot.label}</span>
-                            {active && <Icon name="check" size={13} className="text-forest" />}
+                            {cell.dayNumber}
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                )}
-              </div>
 
-              {/* Quick CRM Presets + Actions */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => applyPreset(2)}
-                    className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
-                  >
-                    +2 Hours
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyPreset(24, 10)}
-                    className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
-                  >
-                    Tomorrow 10 AM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyPreset(72, 10)}
-                    className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
-                  >
-                    In 3 Days
-                  </button>
+                  {/* Scrollable Time Rail (custom thin sage scrollbar) */}
+                  {mode === "datetime" && (
+                    <div className="border-t border-line pt-2.5 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
+                      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Time Slot</p>
+                      <div className="scrollbar-thin max-h-40 sm:max-h-[238px] space-y-1 overflow-y-auto pr-1">
+                        {TIME_SLOTS.map((slot) => {
+                          const active = parsedValue !== null && slot.value === activeTimeKey;
+                          return (
+                            <button
+                              key={slot.value}
+                              type="button"
+                              onClick={() => handleSelectTime(slot.hour, slot.minute)}
+                              className={cn(
+                                "flex w-full items-center justify-between rounded-[11px] px-2.5 py-2 text-xs tabular-metrics transition-colors",
+                                active
+                                  ? "bg-lime-tint border border-lime-ring/70 font-semibold text-forest"
+                                  : "text-ink-soft hover:bg-surface-muted",
+                              )}
+                            >
+                              <span>{slot.label}</span>
+                              {active && <Icon name="check" size={13} className="text-forest" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-1.5 ml-auto">
-                  {value && (
+                {/* Quick CRM Presets + Actions */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => onChange("")}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-medium text-muted hover:text-danger"
+                      onClick={() => applyPreset(2)}
+                      className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
                     >
-                      Clear
+                      +2 Hours
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-full bg-lime px-3 py-1 text-[11px] font-semibold text-ink hover:bg-lime-hover"
-                  >
-                    Done
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset(24, 10)}
+                      className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
+                    >
+                      Tomorrow 10 AM
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyPreset(72, 10)}
+                      className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-forest hover:bg-lime"
+                    >
+                      In 3 Days
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    {value && (
+                      <button
+                        type="button"
+                        onClick={() => onChange("")}
+                        className="rounded-full px-2.5 py-1 text-[11px] font-medium text-muted hover:text-danger"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpen(false)}
+                      className="rounded-full bg-lime px-3 py-1 text-[11px] font-semibold text-ink hover:bg-lime-hover"
+                    >
+                      Done
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -112,6 +112,7 @@ export function TasksContent() {
         data={filtered}
         columns={columns}
         getRowKey={(row) => row.id}
+        emptyIcon={tasks.length > 0 ? "search-x" : "check-square"}
         renderMobileCard={(row) => (
           <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2">
             <div className="flex items-start justify-between gap-2">

@@ -17,11 +17,17 @@ export function TaxBeamLogo({ compact = false, darkSurface = false, className }:
       >
         <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
           <path
-            d="M5 7h14M12 7v11M7.5 13.5 12 18l4.5-4.5"
+            d="M12 3.25 19.5 7.5v9L12 20.75 4.5 16.5v-9L12 3.25Z"
             stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
+            strokeWidth="1.65"
             strokeLinejoin="round"
+            opacity="0.48"
+          />
+          <path
+            d="M7.5 9.25h9M12 9.25v8.25M8.5 15.25h7"
+            stroke="currentColor"
+            strokeWidth="2.05"
+            strokeLinecap="round"
           />
         </svg>
       </span>

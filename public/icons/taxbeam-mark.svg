@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <rect width="64" height="64" rx="18" fill="#1B3B2B" />
-  <circle cx="32" cy="32" r="20" fill="#D2EE39" />
-  <path d="M23 24h18M32 24v17M23 32l9 9 9-9" stroke="#15180B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="32" cy="32" r="22" fill="#D2EE39" />
+  <path
+    d="M32 15.5 46.5 23.8v16.4L32 48.5 17.5 40.2V23.8L32 15.5Z"
+    stroke="#15180B"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+    opacity="0.42"
+  />
+  <path
+    d="M23 26.25h18M32 26.25v14.75M25 37.5h14"
+    stroke="#15180B"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
 </svg>

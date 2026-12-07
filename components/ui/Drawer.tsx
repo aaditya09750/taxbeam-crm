@@ -48,7 +48,7 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, children
             </button>
           </div>
         </div>
-        <div className="scrollbar-thin overscroll-contain flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="scrollbar-thin overscroll-contain my-1.5 mr-1.5 flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:pl-6 sm:pr-4 sm:py-5">
           {children}
         </div>
       </div>

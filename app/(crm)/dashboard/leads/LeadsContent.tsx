@@ -213,6 +213,7 @@ export function LeadsContent() {
         data={filteredLeads}
         columns={columns}
         getRowKey={(row) => row.id}
+        emptyIcon={leads.length > 0 ? "search-x" : "users"}
         onRowClick={(row) => setSelectedLead(row)}
         renderMobileCard={(row) => (
           <div

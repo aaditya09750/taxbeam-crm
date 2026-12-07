@@ -37,11 +37,11 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children }:
     >
       <div
         className={cn(
-          "scrollbar-thin overscroll-contain w-full max-h-[90svh] overflow-y-auto rounded-[22px] sm:rounded-[26px] border border-line-strong bg-surface p-5 sm:p-7 shadow-[var(--shadow-float)]",
+          "flex max-h-[90svh] w-full flex-col overflow-hidden rounded-[22px] sm:rounded-[26px] border border-line-strong bg-surface shadow-[var(--shadow-float)]",
           SIZE_CLASSES[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-line">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <div className="min-w-0">
             <h2 id="tb-modal-title" className="text-lg sm:text-xl font-medium tracking-tight text-ink">
               {title}
@@ -57,7 +57,9 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children }:
             <Icon name="close" size={18} />
           </button>
         </div>
-        <div className="pt-5">{children}</div>
+        <div className="scrollbar-thin overscroll-contain my-1.5 mr-1.5 flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:pl-7 sm:pr-5 sm:py-5">
+          {children}
+        </div>
       </div>
     </div>
   );

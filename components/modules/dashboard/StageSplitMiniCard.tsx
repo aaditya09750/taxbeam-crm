@@ -34,7 +34,7 @@ export function StageSplitMiniCard({ items, totalLeads }: StageSplitMiniCardProp
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-normal text-ink truncate">
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-lime-tint text-olive-stroke">
-            <Icon name="sparkles" size={13} />
+            <Icon name="trending-up" size={13} />
           </span>
           <span className="truncate">Active vs Early Stage</span>
         </span>

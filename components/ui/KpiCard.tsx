@@ -1,11 +1,11 @@
 import { cn } from "@/lib";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 interface KpiCardProps {
   label: string;
   value: string | number;
   hint?: string;
-  icon?: string;
+  icon?: IconName;
   accent?: "lime" | "positive" | "warning" | "danger" | "neutral";
   active?: boolean;
   className?: string;

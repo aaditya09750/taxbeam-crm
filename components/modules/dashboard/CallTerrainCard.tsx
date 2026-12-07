@@ -174,9 +174,7 @@ export function CallTerrainCard({
   const beaconTopPct = (pointY / 420) * 100;
   const placeCardAbove = pointY > 200;
   const tooltipLeftPct = Math.max(4, Math.min(54, beaconLeftPct - (pointX > 420 ? 22 : 10)));
-  const tooltipTopPct = placeCardAbove
-    ? Math.max(18, beaconTopPct - 41)
-    : Math.min(52, beaconTopPct + 7);
+  const tooltipTopPct = placeCardAbove ? Math.max(18, beaconTopPct - 41) : Math.min(52, beaconTopPct + 7);
 
   const nextProvider = () => {
     const order: ProviderFilter[] = ["ALL", "ZOOM_PHONE", "RINGCENTRAL"];

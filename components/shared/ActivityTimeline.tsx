@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui";
 
 const ICON_BY_KIND: Record<ActivityKind, string> = {
   CALL: "phone-call",
-  NOTE: "sparkles",
+  NOTE: "file-text",
   STAGE_CHANGE: "git-branch",
   TASK: "check-square",
   FOLLOW_UP: "calendar-clock",

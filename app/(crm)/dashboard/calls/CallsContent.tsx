@@ -115,6 +115,7 @@ export function CallsContent() {
         data={filtered}
         columns={columns}
         getRowKey={(row) => row.id}
+        emptyIcon={calls.length > 0 ? "search-x" : "phone-call"}
         renderMobileCard={(row) => (
           <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
             <div className="flex items-start justify-between gap-2">

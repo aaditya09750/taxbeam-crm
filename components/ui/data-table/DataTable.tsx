@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib";
 import { EmptyState } from "../EmptyState";
+import type { IconName } from "../Icon";
 
 export interface DataColumn<T> {
   key: string;
@@ -20,6 +21,7 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIcon?: IconName;
   emptyAction?: ReactNode;
 }
 
@@ -31,10 +33,11 @@ export function DataTable<T>({
   onRowClick,
   emptyTitle = "No records found",
   emptyDescription = "Try clearing your filters or create a new record.",
+  emptyIcon = "inbox",
   emptyAction,
 }: DataTableProps<T>) {
   if (data.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
+    return <EmptyState title={emptyTitle} description={emptyDescription} icon={emptyIcon} action={emptyAction} />;
   }
 
   return (

@@ -47,7 +47,7 @@ export default async function CustomerPortalHomePage() {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted">Step {idx + 1}</span>
                 <Icon
-                  name={m.completed ? "check-circle" : m.current ? "clock" : "sparkles"}
+                  name={m.completed ? "check-circle" : m.current ? "clock" : "circle"}
                   size={16}
                   className={m.completed ? "text-positive" : m.current ? "text-forest" : "text-subtle"}
                 />
