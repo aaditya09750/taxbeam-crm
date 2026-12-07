@@ -1,9 +1,16 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import { buildTerrainSurface, cn, formatCurrencyInr, ridgeLineY, sampleTrendPoint } from "@/lib";
+import {
+  buildTerrainSurface,
+  cn,
+  formatCurrencyInr,
+  ridgeLineY,
+  sampleTrendPoint,
+  type TerrainSurfaceGeometry,
+} from "@/lib";
 import type { CallTrendPeriod, DashboardOverviewData } from "@/types";
 import { Icon } from "@/components/ui";
 
@@ -16,6 +23,7 @@ interface CallTerrainCardProps {
 type ProviderFilter = "ALL" | "ZOOM_PHONE" | "RINGCENTRAL";
 
 const PERIOD_OPTIONS: CallTrendPeriod[] = ["24h", "7d", "30d"];
+const DEFAULT_BEACON_X = 462;
 
 const PROVIDER_LABELS: Record<ProviderFilter, string> = {
   ALL: "All Lines",
@@ -29,6 +37,60 @@ const PROVIDER_SCALE: Record<ProviderFilter, number> = {
   RINGCENTRAL: 0.35,
 };
 
+const TerrainMeshSvg = memo(function TerrainMeshSvg({
+  uid,
+  surface,
+  animKey,
+}: {
+  uid: string;
+  surface: TerrainSurfaceGeometry;
+  animKey: string;
+}) {
+  return (
+    <svg
+      key={animKey}
+      viewBox="0 0 722 420"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+    >
+      <defs>
+        <linearGradient id={`${uid}-terrain-fill`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#D2EE39" stopOpacity="0.12" />
+          <stop offset="48%" stopColor="#D2EE39" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="#DCF07A" stopOpacity="0.68" />
+        </linearGradient>
+        <linearGradient id={`${uid}-ridge-stroke`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#9BC227" />
+          <stop offset="55%" stopColor="#B8D833" />
+          <stop offset="100%" stopColor="#D0DE7C" stopOpacity="0.45" />
+        </linearGradient>
+        <clipPath id={`${uid}-terrain-clip`}>
+          <path d={surface.fillPath} />
+        </clipPath>
+      </defs>
+
+      <path d={surface.fillPath} fill={`url(#${uid}-terrain-fill)`} />
+      <g clipPath={`url(#${uid}-terrain-clip)`} fill="none" stroke="#B7CE58" strokeWidth="0.72">
+        {surface.horizontalLines.map((d, idx) => (
+          <path key={`h-${idx}`} d={d} opacity="0.38" />
+        ))}
+        {surface.verticalLines.map((d, idx) => (
+          <path key={`v-${idx}`} d={d} opacity="0.44" />
+        ))}
+      </g>
+
+      <path
+        d={surface.ridgeLinePath}
+        fill="none"
+        stroke={`url(#${uid}-ridge-stroke)`}
+        strokeWidth="1.9"
+        className="tb-draw-line"
+      />
+    </svg>
+  );
+});
+
 export function CallTerrainCard({
   callTrendsByPeriod,
   connectedCallRate = 0,
@@ -37,7 +99,44 @@ export function CallTerrainCard({
   const uid = useId().replace(/:/g, "");
   const [period, setPeriod] = useState<CallTrendPeriod>("7d");
   const [provider, setProvider] = useState<ProviderFilter>("ALL");
-  const [hoverX, setHoverX] = useState<number | null>(null);
+  const [displayX, setDisplayX] = useState<number>(DEFAULT_BEACON_X);
+
+  const targetXRef = useRef<number>(DEFAULT_BEACON_X);
+  const currentXRef = useRef<number>(DEFAULT_BEACON_X);
+  const rafRef = useRef<number | null>(null);
+
+  const animateTowardTarget = useCallback(() => {
+    const tick = () => {
+      const diff = targetXRef.current - currentXRef.current;
+      if (Math.abs(diff) < 0.35) {
+        currentXRef.current = targetXRef.current;
+        setDisplayX(targetXRef.current);
+        rafRef.current = null;
+        return;
+      }
+      currentXRef.current += diff * 0.24;
+      setDisplayX(currentXRef.current);
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    if (rafRef.current === null) {
+      rafRef.current = requestAnimationFrame(tick);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const setTargetHover = useCallback(
+    (x: number) => {
+      targetXRef.current = x;
+      animateTowardTarget();
+    },
+    [animateTowardTarget],
+  );
 
   const variant =
     PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
@@ -66,73 +165,63 @@ export function CallTerrainCard({
     return { calls, connected, rate, peak };
   }, [series, connectedCallRate]);
 
-  const pointX = hoverX ?? 462;
+  const pointX = displayX;
   const pointY = ridgeLineY(pointX, variant);
   const sampled = sampleTrendPoint(series, pointX / 722);
   const sampledRate = sampled.calls > 0 ? ((sampled.connected / sampled.calls) * 100).toFixed(1) : "0.0";
 
-  const tooltipLeftPct = Math.max(4, Math.min(48, (pointX / 722) * 100 - 14));
-  const tooltipTopPct = Math.max(26, Math.min(46, ((pointY + 34) / 420) * 100));
+  const beaconLeftPct = (pointX / 722) * 100;
+  const beaconTopPct = (pointY / 420) * 100;
+  const placeCardAbove = pointY > 200;
+  const tooltipLeftPct = Math.max(4, Math.min(54, beaconLeftPct - (pointX > 420 ? 22 : 10)));
+  const tooltipTopPct = placeCardAbove
+    ? Math.max(18, beaconTopPct - 41)
+    : Math.min(52, beaconTopPct + 7);
 
   const nextProvider = () => {
     const order: ProviderFilter[] = ["ALL", "ZOOM_PHONE", "RINGCENTRAL"];
     setProvider(order[(order.indexOf(provider) + 1) % order.length]);
-    setHoverX(null);
+    setTargetHover(DEFAULT_BEACON_X);
   };
 
   return (
     <section
       aria-label="Call activity and conversion terrain chart"
-      className="relative isolate flex min-h-[340px] sm:min-h-[385px] flex-col justify-between overflow-hidden rounded-[26px] sm:rounded-[30px] border border-line/90 bg-surface shadow-[var(--shadow-card)] min-w-0"
+      onPointerMove={(e) => {
+        if (e.pointerType === "touch") return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (e.clientY - rect.top < 56) return;
+        const x = Math.max(24, Math.min(698, ((e.clientX - rect.left) / rect.width) * 722));
+        setTargetHover(x);
+      }}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "touch") return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (e.clientY - rect.top < 56) return;
+        const x = Math.max(24, Math.min(698, ((e.clientX - rect.left) / rect.width) * 722));
+        setTargetHover(x);
+      }}
+      onPointerLeave={() => setTargetHover(DEFAULT_BEACON_X)}
+      className="relative isolate flex min-h-[340px] sm:min-h-[385px] flex-col justify-between overflow-hidden rounded-[26px] sm:rounded-[30px] border border-line/90 bg-surface shadow-[var(--shadow-card)] min-w-0 cursor-crosshair"
     >
-      {/* Perspective Light-Mode Wireframe Terrain SVG */}
-      <svg
-        key={`${period}-${provider}`}
-        viewBox="0 0 722 420"
-        preserveAspectRatio="none"
+      <TerrainMeshSvg uid={uid} surface={surface} animKey={`${period}-${provider}`} />
+
+      {/* Circular Glowing Lime Beacon (never warped by SVG aspect ratio & always unobstructed) */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+        style={{ left: `${beaconLeftPct}%`, top: `${beaconTopPct}%` }}
+        className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
       >
-        <defs>
-          <linearGradient id={`${uid}-terrain-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#D2EE39" stopOpacity="0.12" />
-            <stop offset="48%" stopColor="#D2EE39" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#DCF07A" stopOpacity="0.68" />
-          </linearGradient>
-          <linearGradient id={`${uid}-ridge-stroke`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#9BC227" />
-            <stop offset="55%" stopColor="#B8D833" />
-            <stop offset="100%" stopColor="#D0DE7C" stopOpacity="0.45" />
-          </linearGradient>
-          <clipPath id={`${uid}-terrain-clip`}>
-            <path d={surface.fillPath} />
-          </clipPath>
-        </defs>
-
-        <path d={surface.fillPath} fill={`url(#${uid}-terrain-fill)`} />
-        <g clipPath={`url(#${uid}-terrain-clip)`} fill="none" stroke="#B7CE58" strokeWidth="0.72">
-          {surface.horizontalLines.map((d, idx) => (
-            <path key={`h-${idx}`} d={d} opacity="0.38" />
-          ))}
-          {surface.verticalLines.map((d, idx) => (
-            <path key={`v-${idx}`} d={d} opacity="0.44" />
-          ))}
-        </g>
-
-        <path
-          d={surface.ridgeLinePath}
-          fill="none"
-          stroke={`url(#${uid}-ridge-stroke)`}
-          strokeWidth="1.9"
-          className="tb-draw-line"
-        />
-
-        <circle cx={pointX} cy={pointY} r="18" fill="#D2EE39" fillOpacity="0.28" />
-        <circle cx={pointX} cy={pointY} r="9.5" fill="#D2EE39" stroke="#FFFFFF" strokeWidth="2.5" />
-      </svg>
+        <span className="grid size-8 place-items-center rounded-full bg-lime/30">
+          <span className="size-4 rounded-full bg-lime border-2 border-surface shadow-xs" />
+        </span>
+      </div>
 
       {/* Header Row: Title + Period Dot Pills + Provider Selector */}
-      <div className="relative z-20 flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+      <div
+        onPointerMove={(e) => e.stopPropagation()}
+        className="relative z-30 flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5 cursor-default"
+      >
         <div className="min-w-0">
           <h2 className="text-sm sm:text-[15px] font-normal text-ink tracking-tight">Call Activity Pulse</h2>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
@@ -154,7 +243,7 @@ export function CallTerrainCard({
                   aria-pressed={active}
                   onClick={() => {
                     setPeriod(item);
-                    setHoverX(null);
+                    setTargetHover(DEFAULT_BEACON_X);
                   }}
                   className={cn(
                     "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs transition-all",
@@ -183,23 +272,10 @@ export function CallTerrainCard({
         </div>
       </div>
 
-      {/* Interactive Pointer Hit Area */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 top-16 bottom-12 z-10 cursor-crosshair"
-        onPointerMove={(e) => {
-          if (e.pointerType === "touch") return;
-          const rect = e.currentTarget.getBoundingClientRect();
-          const x = Math.max(24, Math.min(698, ((e.clientX - rect.left) / rect.width) * 722));
-          setHoverX(x);
-        }}
-        onPointerLeave={() => setHoverX(null)}
-      />
-
-      {/* Frosted Floating Callout Card (CoinUnity Signature with Circular Lime Arrow) */}
+      {/* Frosted Floating Callout Card (pointer-events-none so hover scrub never flickers) */}
       <div
         style={{ left: `${tooltipLeftPct}%`, top: `${tooltipTopPct}%` }}
-        className="pointer-events-none sm:pointer-events-auto absolute z-20 w-[176px] sm:w-[196px] rounded-[20px] border border-line-strong/80 bg-[radial-gradient(ellipse_at_78%_95%,rgba(210,238,57,0.3),transparent_75%),rgba(255,255,255,0.88)] p-3.5 sm:p-4 backdrop-blur-md shadow-[var(--shadow-float)] transition-[left,top] duration-150 ease-out"
+        className="pointer-events-none absolute z-20 w-[176px] sm:w-[196px] rounded-[20px] border border-line-strong/80 bg-[radial-gradient(ellipse_at_78%_95%,rgba(210,238,57,0.3),transparent_75%),rgba(255,255,255,0.88)] p-3.5 sm:p-4 backdrop-blur-md shadow-[var(--shadow-float)]"
       >
         <p className="text-[11px] font-medium text-muted truncate">
           {sampled.label} • {sampled.calls} calls ({sampled.connected} connected)
@@ -214,6 +290,7 @@ export function CallTerrainCard({
           <Link
             href={APP_ROUTES.CALLS}
             aria-label="Open full calls log"
+            onPointerMove={(e) => e.stopPropagation()}
             className="pointer-events-auto grid size-10 shrink-0 place-items-center rounded-full bg-lime text-ink shadow-xs transition-all hover:bg-lime-hover hover:-rotate-6"
           >
             <Icon name="arrow-up-right" size={18} />
