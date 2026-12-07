@@ -25,17 +25,21 @@
   --color-line: #e2e7d7;
   --color-line-strong: #cdd5be;
 
-  /* Signature Electric Lime + Readable Forest Pairing */
+  /* Signature Electric Lime + Luminous Chart Accents */
   --color-lime: #d2ee39;
   --color-lime-hover: #dff65e;
+  --color-lime-glow: #c7e342;
   --color-lime-ring: #a7bb59;
   --color-lime-tint: #f4fad4;
+  --color-olive-stroke: #84ad22;
   --color-forest: #1b3b2b;
   --color-forest-soft: #29523d;
 
   /* Semantic Status Colors */
   --color-positive: #15803d;
   --color-positive-soft: #dcfce7;
+  --color-coral: #e57a7e;
+  --color-coral-soft: #fdeaea;
   --color-danger: #c83e43;
   --color-danger-soft: #fdeaea;
   --color-warning: #b45309;
@@ -171,4 +175,34 @@
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-forest-soft);
+}
+
+@keyframes tb-grow-bar {
+  from {
+    transform: scaleY(0.18);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tb-draw-line {
+  from {
+    stroke-dashoffset: 1600;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.tb-grow-bar {
+  transform-origin: bottom center;
+  animation: tb-grow-bar 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tb-draw-line {
+  stroke-dasharray: 1600;
+  animation: tb-draw-line 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

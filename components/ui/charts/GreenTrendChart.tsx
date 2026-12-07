@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 interface TrendPoint {
@@ -20,17 +21,23 @@ function GreenTooltip({ active, payload }: { active?: boolean; payload?: ChartPa
   const rate = row.calls > 0 ? Math.round((row.connected / row.calls) * 100) : 0;
 
   return (
-    <div className="rounded-[16px] border border-line-strong bg-surface p-3 shadow-[var(--shadow-float)] text-xs space-y-1">
-      <p className="font-medium text-ink">{title}</p>
+    <div className="rounded-[18px] border border-line-strong/80 bg-surface/90 backdrop-blur-md p-3 shadow-[var(--shadow-float)] text-xs space-y-1">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-ink">{title}</span>
+        <span className="rounded-full bg-lime-tint px-2 py-0.5 text-[10px] font-medium text-forest tabular-metrics">
+          {rate}% rate
+        </span>
+      </div>
       <p className="text-muted tabular-metrics">
-        Total: <strong className="text-ink">{row.calls}</strong> • Connected:{" "}
-        <strong className="text-positive">{row.connected}</strong> ({rate}%)
+        Total: <strong className="font-medium text-ink">{row.calls}</strong> • Connected:{" "}
+        <strong className="font-medium text-positive">{row.connected}</strong>
       </p>
     </div>
   );
 }
 
 export function GreenTrendChart({ data }: { data: TrendPoint[] }) {
+  const uid = useId().replace(/:/g, "");
   const normalized = data.map((item) => ({
     ...item,
     xLabel: item.label ?? item.day ?? "",
@@ -41,16 +48,16 @@ export function GreenTrendChart({ data }: { data: TrendPoint[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={normalized} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
           <defs>
-            <linearGradient id="tbLimeFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#D2EE39" stopOpacity={0.65} />
-              <stop offset="95%" stopColor="#D2EE39" stopOpacity={0.04} />
+            <linearGradient id={`${uid}-lime`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#D2EE39" stopOpacity={0.58} />
+              <stop offset="95%" stopColor="#D2EE39" stopOpacity={0.05} />
             </linearGradient>
-            <linearGradient id="tbPositiveFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#15803D" stopOpacity={0.22} />
-              <stop offset="95%" stopColor="#15803D" stopOpacity={0.02} />
+            <linearGradient id={`${uid}-mint`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#56BB8E" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="#56BB8E" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="#E2E7D7" strokeDasharray="4 4" vertical={false} />
+          <CartesianGrid stroke="#EDF1E4" strokeDasharray="4 4" vertical={false} />
           <XAxis dataKey="xLabel" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#68705B" }} />
           <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#68705B" }} allowDecimals={false} />
           <Tooltip content={<GreenTooltip />} />
@@ -58,20 +65,20 @@ export function GreenTrendChart({ data }: { data: TrendPoint[] }) {
             type="monotone"
             dataKey="calls"
             name="Total Calls"
-            stroke="#1B3B2B"
-            strokeWidth={2.25}
+            stroke="#84AD22"
+            strokeWidth={2}
             fillOpacity={1}
-            fill="url(#tbLimeFill)"
-            activeDot={{ r: 5, fill: "#D2EE39", stroke: "#1B3B2B", strokeWidth: 2 }}
+            fill={`url(#${uid}-lime)`}
+            activeDot={{ r: 5, fill: "#D2EE39", stroke: "#84AD22", strokeWidth: 2 }}
           />
           <Area
             type="monotone"
             dataKey="connected"
             name="Connected"
-            stroke="#15803D"
-            strokeWidth={2}
+            stroke="#56BB8E"
+            strokeWidth={1.75}
             fillOpacity={1}
-            fill="url(#tbPositiveFill)"
+            fill={`url(#${uid}-mint)`}
           />
         </AreaChart>
       </ResponsiveContainer>

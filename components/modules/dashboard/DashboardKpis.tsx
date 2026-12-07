@@ -14,7 +14,7 @@ export function DashboardKpis({ summary }: { summary: DashboardOverviewData }) {
           icon="users"
           accent="lime"
           active
-          className="h-full hover:border-forest/40"
+          className="h-full hover:border-lime-ring"
         />
       </Link>
       <Link href={APP_ROUTES.CUSTOMERS} className="block min-w-0 transition-transform hover:-translate-y-0.5">
@@ -24,7 +24,7 @@ export function DashboardKpis({ summary }: { summary: DashboardOverviewData }) {
           hint={`${summary.conversionRate}% conversion`}
           icon="briefcase"
           accent="positive"
-          className="h-full hover:border-positive/40"
+          className="h-full hover:border-lime-ring/70"
         />
       </Link>
       <Link href={APP_ROUTES.TASKS} className="block min-w-0 transition-transform hover:-translate-y-0.5">
@@ -33,7 +33,7 @@ export function DashboardKpis({ summary }: { summary: DashboardOverviewData }) {
           value={summary.pendingTasks}
           hint="Across active team"
           icon="check-square"
-          className="h-full hover:border-lime-ring"
+          className="h-full hover:border-lime-ring/70"
         />
       </Link>
       <Link href={APP_ROUTES.FOLLOW_UPS} className="block min-w-0 transition-transform hover:-translate-y-0.5">
@@ -43,7 +43,7 @@ export function DashboardKpis({ summary }: { summary: DashboardOverviewData }) {
           hint={summary.overdueFollowUps > 0 ? "Needs immediate call" : "All caught up"}
           icon="calendar-clock"
           accent={summary.overdueFollowUps > 0 ? "danger" : "neutral"}
-          className="h-full hover:border-lime-ring"
+          className="h-full hover:border-lime-ring/70"
         />
       </Link>
       <Link href={APP_ROUTES.CALLS} className="block min-w-0 transition-transform hover:-translate-y-0.5">
@@ -52,7 +52,7 @@ export function DashboardKpis({ summary }: { summary: DashboardOverviewData }) {
           value={summary.callsToday}
           hint={`${summary.connectedCallRate}% connected rate`}
           icon="phone-call"
-          className="h-full hover:border-lime-ring"
+          className="h-full hover:border-lime-ring/70"
         />
       </Link>
     </section>

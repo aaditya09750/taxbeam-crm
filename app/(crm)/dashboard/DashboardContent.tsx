@@ -6,8 +6,14 @@ import { useDashboardQuery } from "@/hooks";
 import { useSessionStore } from "@/stores";
 import type { DashboardOverviewData, ExecutiveActivityStat } from "@/types";
 import { Button, DataTable, Icon, type DataColumn } from "@/components/ui";
-import { CallActivityCard, StageDistributionCard } from "@/components/modules/dashboard";
-import { DashboardKpis } from "@/components/modules/dashboard/DashboardKpis";
+import { TrendSparkline } from "@/components/ui/charts";
+import {
+  CallTerrainCard,
+  DashboardKpis,
+  PipelineHealthCard,
+  PipelinePillarsCard,
+  StageSplitMiniCard,
+} from "@/components/modules/dashboard";
 
 const EXEC_COLUMNS: DataColumn<ExecutiveActivityStat>[] = [
   {
@@ -44,9 +50,23 @@ const EXEC_COLUMNS: DataColumn<ExecutiveActivityStat>[] = [
     header: "Overdue",
     align: "center",
     render: (row) => (
-      <span className={`tabular-metrics font-medium ${row.overdueFollowUps > 0 ? "text-danger" : "text-muted"}`}>
+      <span className={`tabular-metrics font-medium ${row.overdueFollowUps > 0 ? "text-coral" : "text-muted"}`}>
         {row.overdueFollowUps}
       </span>
+    ),
+  },
+  {
+    key: "trend",
+    header: "7-Day Pulse",
+    align: "right",
+    render: (row) => (
+      <div className="flex justify-end">
+        <TrendSparkline
+          positive={row.overdueFollowUps === 0}
+          seed={row.callsMade + row.assignedLeads * 1.4}
+          className="block h-7 w-24"
+        />
+      </div>
     ),
   },
 ];
@@ -60,9 +80,9 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">CRM Overview</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-tint px-3 py-0.5 text-xs font-medium text-forest border border-lime-ring/50">
-              <span className="size-1.5 rounded-full bg-lime border border-forest/30" />
+            <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">CRM Overview</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-tint px-3 py-0.5 text-xs font-medium text-ink border border-lime-ring/50">
+              <span className="size-1.5 rounded-full bg-lime border border-olive-stroke" />
               {user ? ROLE_LABELS[user.role] : "Workspace"}
             </span>
           </div>
@@ -89,29 +109,34 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
 
       <DashboardKpis summary={summary} />
 
-      {/* Stage Distribution & Interactive Recharts Call Activity Row */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5 min-w-0">
-          <StageDistributionCard
+      {/* Luminous Light-Mode Bento Row: Vertical Pillars | 3D Wireframe Terrain | Health & Stage Stack */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-12 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,2.2fr)_minmax(0,1.02fr)]">
+        <div className="order-2 sm:col-span-1 lg:order-1 lg:col-span-4 xl:col-span-1 min-w-0">
+          <PipelinePillarsCard
             items={summary.stageDistribution}
+            overdueFollowUps={summary.overdueFollowUps}
             totalLeads={summary.totalLeads}
-            conversionRate={summary.conversionRate}
+          />
+        </div>
+
+        <div className="order-1 sm:col-span-2 lg:order-2 lg:col-span-8 xl:col-span-1 min-w-0">
+          <CallTerrainCard
+            callTrendsByPeriod={summary.callTrendsByPeriod}
+            connectedCallRate={summary.connectedCallRate}
             pipelineValueInr={summary.pipelineValueInr}
           />
         </div>
 
-        <div className="lg:col-span-7 min-w-0">
-          <CallActivityCard
-            callTrendsByPeriod={summary.callTrendsByPeriod}
-            connectedCallRate={summary.connectedCallRate}
-          />
+        <div className="order-3 sm:col-span-1 lg:col-span-12 xl:col-span-1 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-3.5 min-w-0">
+          <PipelineHealthCard summary={summary} />
+          <StageSplitMiniCard items={summary.stageDistribution} totalLeads={summary.totalLeads} />
         </div>
       </div>
 
-      {/* Executive Performance Scoreboard */}
+      {/* Executive Performance Scoreboard with 7-Day Trend Sparklines */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-medium text-ink">Sales Executive Overview</h2>
+          <h2 className="text-base font-normal tracking-tight text-ink">Sales Executive Overview</h2>
           <Link href={APP_ROUTES.REPORTS} className="text-xs font-medium text-forest hover:underline">
             Full Reports
           </Link>
@@ -121,23 +146,30 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
           columns={EXEC_COLUMNS}
           getRowKey={(row) => row.executiveId}
           renderMobileCard={(row) => (
-            <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2">
-              <div className="flex items-center justify-between">
+            <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium text-ink">{row.executiveName}</p>
-                <span className="rounded-full bg-lime-tint px-2.5 py-0.5 text-xs font-medium text-forest tabular-metrics">
+                <span className="rounded-full bg-lime-tint px-2.5 py-0.5 text-xs font-medium text-ink tabular-metrics">
                   {row.assignedLeads} Leads
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-xs text-muted">
-                <div>
-                  Calls: <strong className="text-ink tabular-metrics">{row.callsMade}</strong>
+              <div className="flex items-center justify-between gap-3">
+                <div className="grid grid-cols-3 gap-2 text-xs text-muted flex-1">
+                  <div>
+                    Calls: <strong className="text-ink tabular-metrics">{row.callsMade}</strong>
+                  </div>
+                  <div>
+                    Done: <strong className="text-positive tabular-metrics">{row.tasksCompleted}</strong>
+                  </div>
+                  <div>
+                    Overdue: <strong className="text-coral tabular-metrics">{row.overdueFollowUps}</strong>
+                  </div>
                 </div>
-                <div>
-                  Done: <strong className="text-positive tabular-metrics">{row.tasksCompleted}</strong>
-                </div>
-                <div>
-                  Overdue: <strong className="text-danger tabular-metrics">{row.overdueFollowUps}</strong>
-                </div>
+                <TrendSparkline
+                  positive={row.overdueFollowUps === 0}
+                  seed={row.callsMade + row.assignedLeads * 1.4}
+                  className="block h-6 w-20 shrink-0"
+                />
               </div>
             </div>
           )}

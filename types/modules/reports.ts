@@ -32,6 +32,7 @@ export interface DashboardOverviewData {
   callsToday: number;
   connectedCallRate: number;
   conversionRate: number;
+  pipelineHealthScore: number;
   pipelineValueInr: number;
   stageDistribution: StageDistributionItem[];
   executiveStats: ExecutiveActivityStat[];

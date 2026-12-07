@@ -1,4 +1,4 @@
-import { DEFAULT_PIPELINE_STAGES } from "@/constants";
+import { DEFAULT_CALL_TRENDS, DEFAULT_PIPELINE_STAGES, DEFAULT_WEEKLY_CALL_TREND } from "@/constants";
 import {
   MOCK_CALL_LOGS,
   MOCK_CUSTOMERS,
@@ -20,26 +20,26 @@ export const crmServerService = {
     const pipelineValueInr = MOCK_LEADS.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0);
     const totalEntities = MOCK_LEADS.length + MOCK_CUSTOMERS.length;
     const conversionRate = totalEntities > 0 ? Math.round((MOCK_CUSTOMERS.length / totalEntities) * 100) : 0;
-    const weeklyCallTrend = [
-      { day: "Mon", calls: 14, connected: 10 },
-      { day: "Tue", calls: 19, connected: 14 },
-      { day: "Wed", calls: 17, connected: 12 },
-      { day: "Thu", calls: 24, connected: 18 },
-      { day: "Fri", calls: 21, connected: 16 },
-      { day: "Sat", calls: 11, connected: 8 },
-    ];
+    const connectedCallRate = Math.round(
+      (MOCK_CALL_LOGS.filter((c) => c.status === "COMPLETED").length / MOCK_CALL_LOGS.length) * 100,
+    );
+    const overdueFollowUps = MOCK_FOLLOW_UPS.filter((f) => f.status === "OVERDUE").length;
+    const overduePenalty = Math.min(24, overdueFollowUps * 8);
+    const pipelineHealthScore = Math.max(
+      18,
+      Math.min(98, Math.round(48 + connectedCallRate * 0.35 + conversionRate * 0.45 - overduePenalty)),
+    );
 
     return {
       totalLeads: MOCK_LEADS.length,
       totalCustomers: MOCK_CUSTOMERS.length,
       newLeadsToday: MOCK_LEADS.filter((l) => l.stageId === "stg-lead-new").length,
       pendingTasks: MOCK_TASKS.filter((t) => t.status !== "COMPLETED").length,
-      overdueFollowUps: MOCK_FOLLOW_UPS.filter((f) => f.status === "OVERDUE").length,
+      overdueFollowUps,
       callsToday: MOCK_CALL_LOGS.length,
-      connectedCallRate: Math.round(
-        (MOCK_CALL_LOGS.filter((c) => c.status === "COMPLETED").length / MOCK_CALL_LOGS.length) * 100,
-      ),
+      connectedCallRate,
       conversionRate,
+      pipelineHealthScore,
       pipelineValueInr,
       stageDistribution: leadStages.map((stage) => ({
         stageId: stage.id,
@@ -48,24 +48,8 @@ export const crmServerService = {
         tone: stage.colorTone,
       })),
       executiveStats: [],
-      weeklyCallTrend,
-      callTrendsByPeriod: {
-        "24h": [
-          { label: "9 AM", calls: 3, connected: 2 },
-          { label: "11 AM", calls: 6, connected: 5 },
-          { label: "1 PM", calls: 4, connected: 3 },
-          { label: "3 PM", calls: 8, connected: 6 },
-          { label: "5 PM", calls: 5, connected: 4 },
-          { label: "7 PM", calls: 2, connected: 1 },
-        ],
-        "7d": weeklyCallTrend.map((d) => ({ label: d.day, calls: d.calls, connected: d.connected })),
-        "30d": [
-          { label: "Week 1", calls: 78, connected: 52 },
-          { label: "Week 2", calls: 94, connected: 68 },
-          { label: "Week 3", calls: 89, connected: 63 },
-          { label: "Week 4", calls: 106, connected: 78 },
-        ],
-      },
+      weeklyCallTrend: DEFAULT_WEEKLY_CALL_TREND,
+      callTrendsByPeriod: DEFAULT_CALL_TRENDS,
     };
   },
 

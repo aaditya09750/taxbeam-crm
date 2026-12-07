@@ -4,7 +4,7 @@ import { useDashboardQuery } from "@/hooks";
 import { exportRowsToCsv } from "@/lib";
 import type { ExecutiveActivityStat } from "@/types";
 import { Button, DataTable, Icon, KpiCard, type DataColumn } from "@/components/ui";
-import { GreenTrendChart } from "@/components/ui/charts";
+import { GreenTrendChart, TrendSparkline } from "@/components/ui/charts";
 import { StageDistributionCard } from "@/components/modules/dashboard";
 
 const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
@@ -41,7 +41,25 @@ const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
     key: "overdue",
     header: "Overdue Follow-Ups",
     align: "center",
-    render: (row) => <span className="tabular-metrics text-danger font-medium">{row.overdueFollowUps}</span>,
+    render: (row) => (
+      <span className={`tabular-metrics font-medium ${row.overdueFollowUps > 0 ? "text-coral" : "text-muted"}`}>
+        {row.overdueFollowUps}
+      </span>
+    ),
+  },
+  {
+    key: "trend",
+    header: "7-Day Pulse",
+    align: "right",
+    render: (row) => (
+      <div className="flex justify-end">
+        <TrendSparkline
+          positive={row.overdueFollowUps === 0}
+          seed={row.callsMade + row.assignedLeads * 1.4}
+          className="block h-7 w-24"
+        />
+      </div>
+    ),
   },
 ];
 
@@ -54,7 +72,7 @@ export function ReportsContent() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Reports &amp; Executive Analytics</h1>
+          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">Reports &amp; Executive Analytics</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
             Team conversion funnel, Zoom Phone / RingCentral activity &amp; executive scorecards.
           </p>
@@ -82,10 +100,20 @@ export function ReportsContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Total Leads" value={data.totalLeads} accent="lime" />
-        <KpiCard label="Converted Customers" value={data.totalCustomers} accent="positive" />
-        <KpiCard label="Calls Logged" value={data.callsToday} hint={`${data.connectedCallRate}% connected`} />
-        <KpiCard label="Overdue Follow-Ups" value={data.overdueFollowUps} accent="danger" />
+        <KpiCard label="Total Leads" value={data.totalLeads} icon="users" accent="lime" active />
+        <KpiCard label="Converted Customers" value={data.totalCustomers} icon="briefcase" accent="positive" />
+        <KpiCard
+          label="Calls Logged"
+          value={data.callsToday}
+          icon="phone-call"
+          hint={`${data.connectedCallRate}% connected`}
+        />
+        <KpiCard
+          label="Overdue Follow-Ups"
+          value={data.overdueFollowUps}
+          icon="calendar-clock"
+          accent={data.overdueFollowUps > 0 ? "danger" : "neutral"}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -97,13 +125,13 @@ export function ReportsContent() {
             pipelineValueInr={data.pipelineValueInr}
           />
         </div>
-        <section className="lg:col-span-7 min-w-0 rounded-[24px] sm:rounded-[28px] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <section className="lg:col-span-7 min-w-0 rounded-[26px] border border-line/90 bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm sm:text-base font-medium tracking-tight text-ink">Weekly Calling Output</h2>
+              <h2 className="text-sm sm:text-base font-normal tracking-tight text-ink">Weekly Calling Output</h2>
               <p className="text-xs text-muted">Outbound volume vs. connected tax consultations</p>
             </div>
-            <span className="rounded-full bg-lime-tint px-2.5 py-0.5 text-[11px] font-medium text-forest border border-lime-ring/50 tabular-metrics">
+            <span className="rounded-full bg-lime-tint px-2.5 py-0.5 text-[11px] font-medium text-ink border border-lime-ring/50 tabular-metrics">
               {data.connectedCallRate}% Avg Connect
             </span>
           </div>
@@ -116,8 +144,15 @@ export function ReportsContent() {
         columns={REPORT_COLS}
         getRowKey={(row) => row.executiveId}
         renderMobileCard={(row) => (
-          <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2">
-            <p className="text-sm font-medium text-ink">{row.executiveName}</p>
+          <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-ink">{row.executiveName}</p>
+              <TrendSparkline
+                positive={row.overdueFollowUps === 0}
+                seed={row.callsMade + row.assignedLeads * 1.4}
+                className="block h-6 w-20 shrink-0"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted tabular-metrics">
               <span>
                 Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong>
@@ -129,7 +164,7 @@ export function ReportsContent() {
                 Calls: <strong className="text-ink">{row.callsMade}</strong>
               </span>
               <span>
-                Overdue: <strong className="text-danger">{row.overdueFollowUps}</strong>
+                Overdue: <strong className="text-coral">{row.overdueFollowUps}</strong>
               </span>
             </div>
           </div>
