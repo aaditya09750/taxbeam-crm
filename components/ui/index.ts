@@ -1,6 +1,7 @@
 export * from "./Icon";
 export * from "./Button";
 export * from "./Input";
+export * from "./DateTimePicker";
 export * from "./Textarea";
 export * from "./Select";
 export * from "./Switch";

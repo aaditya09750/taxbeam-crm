@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useLeadMutations, useUsersQuery } from "@/hooks";
 import { followUpFormSchema, type FollowUpFormValues } from "@/lib/validations";
 import type { EntityType } from "@/types";
-import { Button, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
+import { Button, DateTimePicker, FormField, Modal, Select, Textarea } from "@/components/ui";
 
 interface ScheduleFollowUpModalProps {
   open: boolean;
@@ -74,7 +74,19 @@ export function ScheduleFollowUpModal({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <FormField label="Date & Time" required error={errors.scheduledAt?.message}>
-            <Input type="datetime-local" hasError={!!errors.scheduledAt} {...register("scheduledAt")} />
+            <Controller
+              name="scheduledAt"
+              control={control}
+              render={({ field }) => (
+                <DateTimePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  minToday
+                  hasError={!!errors.scheduledAt}
+                  placeholder="Select follow-up date & time"
+                />
+              )}
+            />
           </FormField>
 
           <FormField label="Channel" error={errors.channelHint?.message}>

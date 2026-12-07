@@ -6,16 +6,17 @@ import { CALL_OUTCOME_OPTIONS } from "@/constants";
 import { useLeadMutations } from "@/hooks";
 import { callNotesSchema, type CallNotesValues } from "@/lib/validations";
 import { useDialerStore, useSessionStore } from "@/stores";
-import { Button, FormField, Modal, Select, Switch, Textarea } from "@/components/ui";
+import { Button, DateTimePicker, FormField, Modal, Select, Switch, Textarea } from "@/components/ui";
 
 export function CallNotesModal() {
   const { activeCall, endCall } = useDialerStore();
   const { user } = useSessionStore();
-  const { logCall } = useLeadMutations();
+  const { logCall, createFollowUp } = useLeadMutations();
 
   const {
     control,
     register,
+    watch,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -28,6 +29,8 @@ export function CallNotesModal() {
       callbackAt: "",
     },
   });
+
+  const scheduleCallbackEnabled = watch("scheduleCallback");
 
   if (!activeCall || !activeCall.notesOpen) return null;
 
@@ -48,6 +51,21 @@ export function CallNotesModal() {
       notes: values.notes,
       recordingUrl: null,
     });
+
+    if (values.scheduleCallback && values.callbackAt) {
+      await createFollowUp.mutateAsync({
+        entityType: activeCall.entityType,
+        entityId: activeCall.entityId,
+        entityName: activeCall.entityName,
+        phoneNumber: activeCall.phoneNumber,
+        scheduledAt: new Date(values.callbackAt).toISOString(),
+        remarks: values.notes,
+        assignedToId: user?.id ?? "usr-exec-1",
+        assignedToName: user?.name ?? "Sales Executive",
+        channelHint: "CALL",
+      });
+    }
+
     reset();
     endCall();
   };
@@ -86,10 +104,28 @@ export function CallNotesModal() {
             <Switch
               checked={field.value}
               onChange={field.onChange}
-              label="Mark callback reminder for follow-up queue"
+              label="Schedule callback reminder in follow-up queue"
             />
           )}
         />
+
+        {scheduleCallbackEnabled && (
+          <FormField label="Callback Date & Time" required error={errors.callbackAt?.message}>
+            <Controller
+              name="callbackAt"
+              control={control}
+              render={({ field }) => (
+                <DateTimePicker
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  minToday
+                  hasError={!!errors.callbackAt}
+                  placeholder="Pick callback date & time"
+                />
+              )}
+            />
+          </FormField>
+        )}
 
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={endCall}>

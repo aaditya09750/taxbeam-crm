@@ -45,7 +45,7 @@ export function Select({ options, value, onChange, placeholder = "Select...", cl
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1.5 max-h-60 overflow-auto rounded-[18px] border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-float)]"
+          className="scrollbar-thin overscroll-contain absolute left-0 right-0 z-50 mt-1.5 max-h-60 overflow-y-auto rounded-[18px] border border-line-strong bg-surface p-1.5 shadow-[var(--shadow-float)]"
         >
           {options.map((opt) => {
             const active = opt.value === value;

@@ -50,7 +50,7 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 scrollbar-none">
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {GROUPS.map((group) => {
           const items = CRM_NAV_ITEMS.filter((item) => item.group === group && item.roles.includes(role));
           if (items.length === 0) return null;

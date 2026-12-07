@@ -62,7 +62,7 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
               </button>
             )}
           </div>
-          <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+          <div className="scrollbar-thin overscroll-contain mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1">
             {visible.length === 0 ? (
               <p className="py-6 text-center text-xs text-muted">You are all caught up.</p>
             ) : (

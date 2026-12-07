@@ -6,7 +6,7 @@ import { useLeadMutations, useUsersQuery } from "@/hooks";
 import { taskFormSchema, type TaskFormValues } from "@/lib/validations";
 import { useSessionStore } from "@/stores";
 import type { EntityType } from "@/types";
-import { Button, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
+import { Button, DateTimePicker, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
 
 interface CreateTaskModalProps {
   open: boolean;
@@ -98,7 +98,19 @@ export function CreateTaskModal({
           </FormField>
 
           <FormField label="Deadline" required error={errors.dueDate?.message}>
-            <Input type="datetime-local" hasError={!!errors.dueDate} {...register("dueDate")} />
+            <Controller
+              name="dueDate"
+              control={control}
+              render={({ field }) => (
+                <DateTimePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  minToday
+                  hasError={!!errors.dueDate}
+                  placeholder="Select deadline date & time"
+                />
+              )}
+            />
           </FormField>
         </div>
 

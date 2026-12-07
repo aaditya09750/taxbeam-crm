@@ -46,7 +46,7 @@ export function DataTable<T>({
       </div>
 
       <div className="hidden md:block rounded-[24px] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
-        <div className="overflow-x-auto">
+        <div className="scrollbar-thin overflow-x-auto pb-1">
           <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
             <thead>
               <tr>

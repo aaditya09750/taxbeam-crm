@@ -37,7 +37,7 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children }:
     >
       <div
         className={cn(
-          "w-full max-h-[90svh] overflow-y-auto rounded-[22px] sm:rounded-[26px] border border-line-strong bg-surface p-5 sm:p-7 shadow-[var(--shadow-float)]",
+          "scrollbar-thin overscroll-contain w-full max-h-[90svh] overflow-y-auto rounded-[22px] sm:rounded-[26px] border border-line-strong bg-surface p-5 sm:p-7 shadow-[var(--shadow-float)]",
           SIZE_CLASSES[size],
         )}
       >

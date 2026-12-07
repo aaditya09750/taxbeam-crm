@@ -62,7 +62,7 @@ export function PipelineContent() {
       </div>
 
       {/* Tablet / Desktop Horizontal Kanban Board (md+) */}
-      <div className="hidden md:flex gap-4 overflow-x-auto pb-3">
+      <div className="scrollbar-thin hidden md:flex gap-4 overflow-x-auto pb-3">
         {leadStages.map((stage) => {
           const cards = leads.filter((l) => l.stageId === stage.id);
           return (

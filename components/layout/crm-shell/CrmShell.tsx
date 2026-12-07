@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useUiStore } from "@/stores";
+import { cn } from "@/lib";
+import { useDialerStore, useUiStore } from "@/stores";
 import { CallNotesModal } from "@/components/shared";
 import { Icon } from "@/components/ui";
 import { Container } from "../Container";
@@ -11,6 +12,7 @@ import { CrmTopbar } from "./CrmTopbar";
 
 export function CrmShell({ children }: { children: ReactNode }) {
   const { mobileMenuOpen, setMobileMenuOpen } = useUiStore();
+  const { activeCall } = useDialerStore();
 
   return (
     <div className="flex min-h-screen w-full bg-canvas text-ink">
@@ -44,7 +46,7 @@ export function CrmShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
         <CrmTopbar />
-        <main className="flex-1 py-4 sm:py-5 lg:py-6">
+        <main className={cn("flex-1 py-4 sm:py-5 lg:py-6", activeCall && "pb-24 sm:pb-24")}>
           <Container>{children}</Container>
         </main>
       </div>

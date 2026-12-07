@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES, ROLE_LABELS } from "@/constants";
 import { useDashboardQuery } from "@/hooks";
 import { useSessionStore } from "@/stores";
 import type { DashboardOverviewData, ExecutiveActivityStat } from "@/types";
-import { Button, DataTable, Icon, SegmentTabs, type DataColumn } from "@/components/ui";
+import { Button, DataTable, Icon, type DataColumn } from "@/components/ui";
+import { CallActivityCard, StageDistributionCard } from "@/components/modules/dashboard";
 import { DashboardKpis } from "@/components/modules/dashboard/DashboardKpis";
 
 const EXEC_COLUMNS: DataColumn<ExecutiveActivityStat>[] = [
@@ -54,8 +54,6 @@ const EXEC_COLUMNS: DataColumn<ExecutiveActivityStat>[] = [
 export function DashboardContent({ initialData }: { initialData: DashboardOverviewData }) {
   const { user } = useSessionStore();
   const { data: summary = initialData } = useDashboardQuery();
-  const [period, setPeriod] = useState("7d");
-  const maxStage = Math.max(1, ...summary.stageDistribution.map((s) => s.count));
 
   return (
     <div className="space-y-5">
@@ -91,68 +89,23 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
 
       <DashboardKpis summary={summary} />
 
-      {/* Stage Distribution & Weekly Call Volume Row (TaxBEAM Light Green visual cards) */}
+      {/* Stage Distribution & Interactive Recharts Call Activity Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="lg:col-span-5 rounded-[26px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-medium text-ink">Lead Stage Distribution</h2>
-            <span className="text-xs text-muted tabular-metrics">{summary.totalLeads} active</span>
-          </div>
+        <div className="lg:col-span-5 min-w-0">
+          <StageDistributionCard
+            items={summary.stageDistribution}
+            totalLeads={summary.totalLeads}
+            conversionRate={summary.conversionRate}
+            pipelineValueInr={summary.pipelineValueInr}
+          />
+        </div>
 
-          <div className="mt-5 space-y-3">
-            {summary.stageDistribution.map((item) => {
-              const pct = Math.round((item.count / maxStage) * 100);
-              return (
-                <div key={item.stageId} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-ink-soft">{item.stageName}</span>
-                    <span className="font-medium text-ink tabular-metrics">{item.count}</span>
-                  </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-surface-muted">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-lime to-forest/80 transition-all duration-500"
-                      style={{ width: `${Math.max(item.count > 0 ? 12 : 0, pct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="lg:col-span-7 rounded-[26px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-sm font-medium text-ink">Call Activity Pulse</h2>
-              <p className="text-xs text-muted">Zoom Phone &amp; RingCentral calls across this week</p>
-            </div>
-            <SegmentTabs
-              value={period}
-              onChange={setPeriod}
-              options={[
-                { value: "24h", label: "24h" },
-                { value: "7d", label: "7d" },
-                { value: "30d", label: "30d" },
-              ]}
-            />
-          </div>
-
-          <div className="mt-6 grid grid-cols-3 gap-2.5 sm:grid-cols-6 items-end h-44 rounded-[20px] bg-gradient-to-b from-canvas/60 to-lime-tint/50 p-4 border border-line/70">
-            {summary.weeklyCallTrend.map((day) => {
-              const heightPct = Math.max(18, Math.round((day.calls / 26) * 100));
-              return (
-                <div key={day.day} className="flex h-full flex-col items-center justify-end gap-2">
-                  <span className="text-[11px] font-medium text-forest tabular-metrics">{day.calls}</span>
-                  <div
-                    className="w-full max-w-10 rounded-t-[12px] rounded-b-sm bg-gradient-to-b from-lime to-lime-ring/70 border border-lime-ring/50"
-                    style={{ height: `${heightPct}%` }}
-                  />
-                  <span className="text-[11px] text-muted">{day.day}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <div className="lg:col-span-7 min-w-0">
+          <CallActivityCard
+            callTrendsByPeriod={summary.callTrendsByPeriod}
+            connectedCallRate={summary.connectedCallRate}
+          />
+        </div>
       </div>
 
       {/* Executive Performance Scoreboard */}

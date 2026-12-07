@@ -4,6 +4,8 @@ import { useDashboardQuery } from "@/hooks";
 import { exportRowsToCsv } from "@/lib";
 import type { ExecutiveActivityStat } from "@/types";
 import { Button, DataTable, Icon, KpiCard, type DataColumn } from "@/components/ui";
+import { GreenTrendChart } from "@/components/ui/charts";
+import { StageDistributionCard } from "@/components/modules/dashboard";
 
 const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
   {
@@ -84,6 +86,29 @@ export function ReportsContent() {
         <KpiCard label="Converted Customers" value={data.totalCustomers} accent="positive" />
         <KpiCard label="Calls Logged" value={data.callsToday} hint={`${data.connectedCallRate}% connected`} />
         <KpiCard label="Overdue Follow-Ups" value={data.overdueFollowUps} accent="danger" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-5 min-w-0">
+          <StageDistributionCard
+            items={data.stageDistribution}
+            totalLeads={data.totalLeads}
+            conversionRate={data.conversionRate}
+            pipelineValueInr={data.pipelineValueInr}
+          />
+        </div>
+        <section className="lg:col-span-7 min-w-0 rounded-[24px] sm:rounded-[28px] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm sm:text-base font-medium tracking-tight text-ink">Weekly Calling Output</h2>
+              <p className="text-xs text-muted">Outbound volume vs. connected tax consultations</p>
+            </div>
+            <span className="rounded-full bg-lime-tint px-2.5 py-0.5 text-[11px] font-medium text-forest border border-lime-ring/50 tabular-metrics">
+              {data.connectedCallRate}% Avg Connect
+            </span>
+          </div>
+          <GreenTrendChart data={data.weeklyCallTrend} />
+        </section>
       </div>
 
       <DataTable

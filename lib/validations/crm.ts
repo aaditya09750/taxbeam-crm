@@ -1,11 +1,21 @@
 import { z } from "zod";
 
-export const callNotesSchema = z.object({
-  outcome: z.enum(["INTERESTED", "CALLBACK_REQUESTED", "DOCUMENTS_PENDING", "NO_ANSWER", "NOT_INTERESTED", "RESOLVED"]),
-  notes: z.string().trim().min(2, "Please add short call remarks"),
-  scheduleCallback: z.boolean(),
-  callbackAt: z.string().optional(),
-});
+export const callNotesSchema = z
+  .object({
+    outcome: z.enum(["INTERESTED", "CALLBACK_REQUESTED", "DOCUMENTS_PENDING", "NO_ANSWER", "NOT_INTERESTED", "RESOLVED"]),
+    notes: z.string().trim().min(2, "Please add short call remarks"),
+    scheduleCallback: z.boolean(),
+    callbackAt: z.string().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.scheduleCallback && !val.callbackAt?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["callbackAt"],
+        message: "Select callback date & time",
+      });
+    }
+  });
 
 export const taskFormSchema = z.object({
   title: z.string().trim().min(3, "Task title is required"),
