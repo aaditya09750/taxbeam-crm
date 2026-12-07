@@ -39,7 +39,8 @@ export function CallTerrainCard({
   const [provider, setProvider] = useState<ProviderFilter>("ALL");
   const [hoverX, setHoverX] = useState<number | null>(null);
 
-  const variant = PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
+  const variant =
+    PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
   const surface = useMemo(() => buildTerrainSurface(variant), [variant]);
 
   const rawSeries = callTrendsByPeriod[period] ?? callTrendsByPeriod["7d"];
@@ -58,7 +59,10 @@ export function CallTerrainCard({
     const calls = series.reduce((acc, s) => acc + s.calls, 0);
     const connected = series.reduce((acc, s) => acc + s.connected, 0);
     const rate = calls > 0 ? Math.round((connected / calls) * 100) : connectedCallRate;
-    const peak = series.reduce((best, cur) => (cur.calls > best.calls ? cur : best), series[0] ?? { label: "—", calls: 0, connected: 0 });
+    const peak = series.reduce(
+      (best, cur) => (cur.calls > best.calls ? cur : best),
+      series[0] ?? { label: "—", calls: 0, connected: 0 },
+    );
     return { calls, connected, rate, peak };
   }, [series, connectedCallRate]);
 

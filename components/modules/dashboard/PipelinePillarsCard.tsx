@@ -27,7 +27,12 @@ export function PipelinePillarsCard({ items, overdueFollowUps, totalLeads }: Pip
 
   const secondaryPct = selectedItem
     ? Math.max(0, 100 - primaryPct)
-    : Math.min(100, Math.round(((overdueFollowUps + (items.find((s) => s.stageId === "stg-lead-lost")?.count ?? 0)) / safeTotal) * 100));
+    : Math.min(
+        100,
+        Math.round(
+          ((overdueFollowUps + (items.find((s) => s.stageId === "stg-lead-lost")?.count ?? 0)) / safeTotal) * 100,
+        ),
+      );
 
   const primaryHeight = Math.max(42, Math.min(176, Math.round((Math.max(12, primaryPct) / 100) * 176)));
   const secondaryHeight = Math.max(32, Math.min(130, Math.round((Math.max(8, secondaryPct) / 100) * 150)));

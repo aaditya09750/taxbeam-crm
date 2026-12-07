@@ -97,9 +97,7 @@ export function StageDistributionCard({
                   </span>
                   <span className="flex items-center gap-2 shrink-0 tabular-metrics">
                     <span className="text-[11px] text-muted">{sharePct}%</span>
-                    <span
-                      className={cn("min-w-6 text-right font-medium", item.count > 0 ? "text-ink" : "text-subtle")}
-                    >
+                    <span className={cn("min-w-6 text-right font-medium", item.count > 0 ? "text-ink" : "text-subtle")}>
                       {item.count}
                     </span>
                   </span>

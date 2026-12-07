@@ -98,8 +98,7 @@ export function DateTimePicker({
 
   const calendarCells = useMemo(() => getCalendarMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
   const monthLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(viewYear, viewMonth, 1)),
+    () => new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(viewYear, viewMonth, 1)),
     [viewYear, viewMonth],
   );
 
@@ -219,10 +218,7 @@ export function DateTimePicker({
               )}
             >
               <div
-                className={cn(
-                  "grid grid-cols-1 gap-3",
-                  mode === "datetime" && "sm:grid-cols-[1fr_132px] sm:gap-3.5",
-                )}
+                className={cn("grid grid-cols-1 gap-3", mode === "datetime" && "sm:grid-cols-[1fr_132px] sm:gap-3.5")}
               >
                 {/* Calendar Month Grid */}
                 <div className="min-w-0">

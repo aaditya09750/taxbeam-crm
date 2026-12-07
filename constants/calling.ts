@@ -1,10 +1,4 @@
-import type {
-  CallingProvider,
-  CallTrendPeriod,
-  CallTrendPoint,
-  LeadSource,
-  SelectOption,
-} from "@/types";
+import type { CallingProvider, CallTrendPeriod, CallTrendPoint, LeadSource, SelectOption } from "@/types";
 
 export const CALLING_PROVIDER_LABELS: Record<CallingProvider, string> = {
   ZOOM_PHONE: "Zoom Phone",

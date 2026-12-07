@@ -16,9 +16,7 @@ export function StageSplitMiniCard({ items, totalLeads }: StageSplitMiniCardProp
   const uid = useId().replace(/:/g, "");
   const safeTotal = Math.max(1, totalLeads);
 
-  const positiveCount = items
-    .filter((s) => s.stageId !== "stg-lead-lost")
-    .reduce((sum, s) => sum + s.count, 0);
+  const positiveCount = items.filter((s) => s.stageId !== "stg-lead-lost").reduce((sum, s) => sum + s.count, 0);
   const wonOrProposalCount = items
     .filter((s) => ["stg-lead-qualified", "stg-lead-proposal", "stg-lead-converted"].includes(s.stageId))
     .reduce((sum, s) => sum + s.count, 0);
@@ -48,7 +46,12 @@ export function StageSplitMiniCard({ items, totalLeads }: StageSplitMiniCardProp
       </div>
 
       {/* Smooth Mini Wave Curve */}
-      <svg viewBox="0 0 316 96" preserveAspectRatio="none" aria-hidden="true" className="-mx-5 mt-1 h-20 w-[calc(100%+2.5rem)]">
+      <svg
+        viewBox="0 0 316 96"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="-mx-5 mt-1 h-20 w-[calc(100%+2.5rem)]"
+      >
         <defs>
           <linearGradient id={`${uid}-split-wave`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#9EC626" />
@@ -62,11 +65,15 @@ export function StageSplitMiniCard({ items, totalLeads }: StageSplitMiniCardProp
       {/* Bottom Proportional Split Blocks */}
       <div className="mt-1 grid grid-cols-[1.45fr_1fr] gap-1.5 items-end">
         <div>
-          <strong className="block text-base sm:text-lg font-normal text-ink tabular-metrics">{activePct.toFixed(1)}%</strong>
+          <strong className="block text-base sm:text-lg font-normal text-ink tabular-metrics">
+            {activePct.toFixed(1)}%
+          </strong>
           <span className="mt-1.5 block h-7 rounded-t-[10px] bg-gradient-to-b from-[#d2ee39] to-[#aac641]" />
         </div>
         <div>
-          <strong className="block text-base sm:text-lg font-normal text-ink tabular-metrics">{earlyOrLostPct.toFixed(1)}%</strong>
+          <strong className="block text-base sm:text-lg font-normal text-ink tabular-metrics">
+            {earlyOrLostPct.toFixed(1)}%
+          </strong>
           <span className="mt-1.5 block h-7 rounded-t-[10px] bg-gradient-to-b from-[#f49c9e] to-[#df898d]" />
         </div>
       </div>

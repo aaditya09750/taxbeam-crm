@@ -1,16 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CallTrendPeriod, CallTrendPoint, DashboardOverviewData } from "@/types";
 import { SegmentTabs } from "@/components/ui";
 
@@ -142,13 +133,7 @@ export function CallActivityCard({ callTrendsByPeriod, connectedCallRate = 0 }: 
               </linearGradient>
             </defs>
             <CartesianGrid stroke="#E2E7D7" strokeDasharray="4 4" vertical={false} />
-            <XAxis
-              dataKey="label"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#68705B", fontSize: 11 }}
-              dy={4}
-            />
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#68705B", fontSize: 11 }} dy={4} />
             <YAxis axisLine={false} tickLine={false} tick={{ fill: "#68705B", fontSize: 11 }} allowDecimals={false} />
             <ReferenceLine y={stats.avgCalls} stroke="#A7BB59" strokeDasharray="3 3" />
             <Tooltip content={<CallChartTooltip />} />
