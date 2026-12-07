@@ -1,0 +1,115 @@
+"use client";
+
+import { useDashboardQuery } from "@/hooks";
+import { exportRowsToCsv } from "@/lib";
+import type { ExecutiveActivityStat } from "@/types";
+import { Button, DataTable, Icon, KpiCard, type DataColumn } from "@/components/ui";
+
+const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
+  {
+    key: "exec",
+    header: "Sales Executive",
+    render: (row) => <span className="font-medium text-ink">{row.executiveName}</span>,
+  },
+  {
+    key: "leads",
+    header: "Assigned Leads",
+    align: "center",
+    render: (row) => <span className="tabular-metrics">{row.assignedLeads}</span>,
+  },
+  {
+    key: "cust",
+    header: "Customers",
+    align: "center",
+    render: (row) => <span className="tabular-metrics">{row.convertedCustomers}</span>,
+  },
+  {
+    key: "calls",
+    header: "Calls",
+    align: "center",
+    render: (row) => <span className="tabular-metrics">{row.callsMade}</span>,
+  },
+  {
+    key: "tasks",
+    header: "Tasks Done",
+    align: "center",
+    render: (row) => <span className="tabular-metrics text-positive font-medium">{row.tasksCompleted}</span>,
+  },
+  {
+    key: "overdue",
+    header: "Overdue Follow-Ups",
+    align: "center",
+    render: (row) => <span className="tabular-metrics text-danger font-medium">{row.overdueFollowUps}</span>,
+  },
+];
+
+export function ReportsContent() {
+  const { data } = useDashboardQuery();
+
+  if (!data) return null;
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Reports &amp; Executive Analytics</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-muted">
+            Team conversion funnel, Zoom Phone / RingCentral activity &amp; executive scorecards.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() =>
+            exportRowsToCsv(
+              "taxbeam-executive-report.csv",
+              data.executiveStats.map((e) => ({
+                Executive: e.executiveName,
+                Leads: e.assignedLeads,
+                Customers: e.convertedCustomers,
+                Calls: e.callsMade,
+                TasksCompleted: e.tasksCompleted,
+                OverdueFollowUps: e.overdueFollowUps,
+              })),
+            )
+          }
+          className="w-full sm:w-auto"
+        >
+          <Icon name="download" size={15} />
+          <span>Export Team CSV</span>
+        </Button>
+      </header>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard label="Total Leads" value={data.totalLeads} accent="lime" />
+        <KpiCard label="Converted Customers" value={data.totalCustomers} accent="positive" />
+        <KpiCard label="Calls Logged" value={data.callsToday} hint={`${data.connectedCallRate}% connected`} />
+        <KpiCard label="Overdue Follow-Ups" value={data.overdueFollowUps} accent="danger" />
+      </div>
+
+      <DataTable
+        data={data.executiveStats}
+        columns={REPORT_COLS}
+        getRowKey={(row) => row.executiveId}
+        renderMobileCard={(row) => (
+          <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2">
+            <p className="text-sm font-medium text-ink">{row.executiveName}</p>
+            <div className="grid grid-cols-2 gap-2 text-xs text-muted tabular-metrics">
+              <span>
+                Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong>
+              </span>
+              <span>
+                Customers: <strong className="text-positive">{row.convertedCustomers}</strong>
+              </span>
+              <span>
+                Calls: <strong className="text-ink">{row.callsMade}</strong>
+              </span>
+              <span>
+                Overdue: <strong className="text-danger">{row.overdueFollowUps}</strong>
+              </span>
+            </div>
+          </div>
+        )}
+      />
+    </div>
+  );
+}
