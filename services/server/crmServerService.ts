@@ -15,11 +15,12 @@ export const crmServerService = {
   async getDashboardSnapshot(): Promise<DashboardOverviewData> {
     if (process.env.NEXT_PUBLIC_DATA_MODE === "api") {
       try {
-        const [leadCount, customerCount, stageList] = await Promise.all([
+        const [leadCount, customerCount, rawStages] = await Promise.all([
           prisma.lead.count(),
           prisma.customer.count(),
           prisma.pipelineStage.findMany({ where: { scope: "LEAD" }, orderBy: { order: "asc" } }),
         ]);
+        const stageList: Array<{ id: string; name: string; colorTone: string; isDefault: boolean }> = rawStages;
         const newStage = stageList.find((s) => s.isDefault) ?? stageList[0];
         return {
           totalLeads: leadCount,
