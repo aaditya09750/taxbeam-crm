@@ -1,9 +1,20 @@
 "use client";
 
-import { useDashboardQuery } from "@/hooks";
-import { exportRowsToCsv } from "@/lib";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { APP_ROUTES, LEAD_SOURCE_OPTIONS } from "@/constants";
+import { useDashboardQuery, useLeadsQuery, useUsersQuery } from "@/hooks";
+import { exportRowsToCsv, formatCurrencyInr } from "@/lib";
 import type { ExecutiveActivityStat } from "@/types";
-import { Button, DataTable, Icon, KpiCard, type DataColumn } from "@/components/ui";
+import {
+  Button,
+  DataTable,
+  Icon,
+  KpiCard,
+  Select,
+  StatusBadge,
+  type DataColumn,
+} from "@/components/ui";
 import { GreenTrendChart, TrendSparkline } from "@/components/ui/charts";
 import { StageDistributionCard } from "@/components/modules/dashboard";
 
@@ -65,38 +76,91 @@ const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
 
 export function ReportsContent() {
   const { data } = useDashboardQuery();
+  const { data: leads = [] } = useLeadsQuery();
+  const { data: users = [] } = useUsersQuery();
+  const [ownerFilter, setOwnerFilter] = useState("all");
+
+  const filteredStats = useMemo(() => {
+    if (!data) return [];
+    if (ownerFilter === "all") return data.executiveStats;
+    return data.executiveStats.filter((e) => e.executiveId === ownerFilter);
+  }, [data, ownerFilter]);
+
+  const sourceBreakdown = useMemo(() => {
+    const scopedLeads =
+      ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
+
+    return LEAD_SOURCE_OPTIONS.map((opt) => {
+      const items = scopedLeads.filter((l) => l.source === opt.value);
+      const won = items.filter((l) => Boolean(l.convertedCustomerId)).length;
+      const valueInr = items.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0);
+      return {
+        code: opt.value,
+        label: opt.label,
+        total: items.length,
+        won,
+        valueInr,
+      };
+    });
+  }, [leads, ownerFilter]);
 
   if (!data) return null;
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">Reports &amp; Executive Analytics</h1>
+          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">
+            Reports &amp; Analytics Hub
+          </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
-            Team conversion funnel, Zoom Phone / RingCentral activity &amp; executive scorecards.
+            Team conversion funnel, source ROI, Zoom Phone / RingCentral output &amp; executive scorecards.
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() =>
-            exportRowsToCsv(
-              "taxbeam-executive-report.csv",
-              data.executiveStats.map((e) => ({
-                Executive: e.executiveName,
-                Leads: e.assignedLeads,
-                Customers: e.convertedCustomers,
-                Calls: e.callsMade,
-                TasksCompleted: e.tasksCompleted,
-                OverdueFollowUps: e.overdueFollowUps,
-              })),
-            )
-          }
-          className="w-full sm:w-auto"
-        >
-          <Icon name="download" size={15} />
-          <span>Export Team CSV</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={APP_ROUTES.REPORTS_DAILY}>
+            <Button variant="outline" size="sm">
+              <Icon name="calendar-clock" size={14} />
+              <span>Daily Analytics</span>
+            </Button>
+          </Link>
+          <Link href={APP_ROUTES.REPORTS_EXECUTIVES}>
+            <Button variant="outline" size="sm">
+              <Icon name="users" size={14} />
+              <span>Executive Scorecards</span>
+            </Button>
+          </Link>
+          <div className="w-44">
+            <Select
+              value={ownerFilter}
+              onChange={setOwnerFilter}
+              options={[
+                { value: "all", label: "All Executives" },
+                ...users.filter((u) => u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
+              ]}
+            />
+          </div>
+          <Button
+            variant="lime"
+            size="sm"
+            onClick={() =>
+              exportRowsToCsv(
+                "taxbeam-executive-report.csv",
+                filteredStats.map((e) => ({
+                  Executive: e.executiveName,
+                  Leads: e.assignedLeads,
+                  Customers: e.convertedCustomers,
+                  Calls: e.callsMade,
+                  TasksCompleted: e.tasksCompleted,
+                  OverdueFollowUps: e.overdueFollowUps,
+                })),
+              )
+            }
+          >
+            <Icon name="download" size={15} />
+            <span>Export CSV</span>
+          </Button>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -139,8 +203,32 @@ export function ReportsContent() {
         </section>
       </div>
 
+      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm sm:text-base font-medium text-ink">Lead Source ROI Contribution</h2>
+            <p className="text-xs text-muted">Acquisition volume, won deals &amp; pipeline fee value by channel</p>
+          </div>
+          <StatusBadge label="Live Attribution" tone="lime" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {sourceBreakdown.map((item) => (
+            <div key={item.code} className="rounded-2xl border border-line bg-surface-muted/45 p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-ink">{item.label}</span>
+                <span className="text-xs font-medium text-forest tabular-metrics">{item.total} leads</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted tabular-metrics">
+                <span>{item.won} won conversions</span>
+                <span className="font-medium text-ink">{formatCurrencyInr(item.valueInr)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <DataTable
-        data={data.executiveStats}
+        data={filteredStats}
         columns={REPORT_COLS}
         getRowKey={(row) => row.executiveId}
         renderMobileCard={(row) => (
@@ -154,18 +242,10 @@ export function ReportsContent() {
               />
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted tabular-metrics">
-              <span>
-                Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong>
-              </span>
-              <span>
-                Customers: <strong className="text-positive">{row.convertedCustomers}</strong>
-              </span>
-              <span>
-                Calls: <strong className="text-ink">{row.callsMade}</strong>
-              </span>
-              <span>
-                Overdue: <strong className="text-coral">{row.overdueFollowUps}</strong>
-              </span>
+              <span>Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong></span>
+              <span>Customers: <strong className="text-positive">{row.convertedCustomers}</strong></span>
+              <span>Calls: <strong className="text-ink">{row.callsMade}</strong></span>
+              <span>Overdue: <strong className="text-coral">{row.overdueFollowUps}</strong></span>
             </div>
           </div>
         )}

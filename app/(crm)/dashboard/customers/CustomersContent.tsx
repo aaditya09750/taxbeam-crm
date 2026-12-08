@@ -1,70 +1,120 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useCustomersQuery, useDebounce, useStagesQuery } from "@/hooks";
+import {
+  useCustomersQuery,
+  useDebounce,
+  useOperationsSuiteMutations,
+  useStagesQuery,
+} from "@/hooks";
 import type { Customer } from "@/types";
 import { ClickToCallButton } from "@/components/shared";
-import { DataTable, FilterBar, KpiCard, StatusBadge, type DataColumn } from "@/components/ui";
+import { CustomerDetailDrawer } from "@/components/modules/customers";
+import {
+  Button,
+  DataTable,
+  FilterBar,
+  KpiCard,
+  SegmentTabs,
+  StatusBadge,
+  Switch,
+  type DataColumn,
+} from "@/components/ui";
 
 export function CustomersContent() {
   const { data: customers = [] } = useCustomersQuery();
   const { data: stages = [] } = useStagesQuery();
-  const [search, setSearch] = useState("");
-  const debounced = useDebounce(search, 300);
+  const { toggleCustomerPortal } = useOperationsSuiteMutations();
 
-  const stageNames = Object.fromEntries(stages.map((s) => [s.id, s.name]));
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+
+  const debounced = useDebounce(search, 250);
+  const stageNames = useMemo(
+    () => Object.fromEntries(stages.map((s) => [s.id, s.name])),
+    [stages],
+  );
 
   const filtered = useMemo(() => {
     const q = debounced.toLowerCase().trim();
-    if (!q) return customers;
-    return customers.filter((c) =>
-      `${c.fullName} ${c.businessName} ${c.email} ${c.phone} ${c.serviceCategory}`.toLowerCase().includes(q),
-    );
-  }, [customers, debounced]);
+    return customers.filter((c) => {
+      if (statusFilter === "active" && !c.portalEnabled) return false;
+      if (statusFilter === "paused" && c.portalEnabled) return false;
+      if (statusFilter === "completed" && c.customerStageId !== "stg-cust-completed") return false;
+      if (!q) return true;
+      return `${c.fullName} ${c.businessName} ${c.customerCode} ${c.email} ${c.phone} ${c.serviceCategory}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [customers, debounced, statusFilter]);
+
+  const activeCustomer = useMemo(
+    () => (selectedCustomer ? customers.find((c) => c.id === selectedCustomer.id) ?? selectedCustomer : null),
+    [customers, selectedCustomer],
+  );
 
   const columns: DataColumn<Customer>[] = [
     {
       key: "name",
       header: "Customer & Business",
       render: (row) => (
-        <div>
-          <p className="font-medium text-ink">{row.fullName}</p>
-          <p className="text-xs text-muted">{row.businessName}</p>
+        <div className="min-w-0">
+          <p className="font-medium text-ink truncate">{row.fullName}</p>
+          <p className="text-xs text-muted truncate">
+            {row.customerCode} • {row.businessName}
+          </p>
         </div>
       ),
     },
     {
       key: "service",
-      header: "Service",
-      render: (row) => <span className="text-xs text-ink-soft">{row.serviceCategory}</span>,
+      header: "Tax Engagement",
+      render: (row) => (
+        <div>
+          <p className="text-xs font-medium text-ink-soft">{row.serviceCategory}</p>
+          <p className="text-[11px] font-mono text-muted">{row.gstOrPanRef ?? "No GST/PAN ref"}</p>
+        </div>
+      ),
     },
     {
       key: "stage",
-      header: "Portal Status",
-      render: (row) => <StatusBadge label={stageNames[row.customerStageId] ?? "Active"} tone="forest" />,
+      header: "Portal Stage",
+      render: (row) => <StatusBadge label={stageNames[row.customerStageId] ?? "Onboarding"} tone="forest" />,
     },
     {
       key: "portal",
       header: "Portal Access",
       render: (row) => (
-        <StatusBadge
-          label={row.portalEnabled ? "Active" : "Paused"}
-          tone={row.portalEnabled ? "positive" : "neutral"}
-        />
+        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <Switch
+            checked={row.portalEnabled}
+            onChange={() => toggleCustomerPortal.mutate(row.id)}
+          />
+          <StatusBadge
+            label={row.portalEnabled ? "Active" : "Paused"}
+            tone={row.portalEnabled ? "positive" : "neutral"}
+          />
+        </div>
       ),
     },
     {
       key: "action",
-      header: "Action",
+      header: "Actions",
       align: "right",
       render: (row) => (
-        <ClickToCallButton
-          entityType="CUSTOMER"
-          entityId={row.id}
-          entityName={row.fullName}
-          phoneNumber={row.phone}
-          compact
-        />
+        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <Button variant="outline" size="sm" onClick={() => setSelectedCustomer(row)}>
+            Publish Update
+          </Button>
+          <ClickToCallButton
+            entityType="CUSTOMER"
+            entityId={row.id}
+            entityName={row.fullName}
+            phoneNumber={row.phone}
+            compact
+          />
+        </div>
       ),
     },
   ];
@@ -72,45 +122,90 @@ export function CustomersContent() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Customers</h1>
+        <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Customers &amp; Portal Control</h1>
         <p className="mt-0.5 text-xs sm:text-sm text-muted">
-          Converted Tax Beam clients with customer-facing portal progress &amp; communication history.
+          Converted Tax Beam clients — click any row to advance compliance milestones &amp; publish live Portal updates.
         </p>
       </header>
 
-      <FilterBar searchValue={search} onSearchChange={setSearch} onReset={() => setSearch("")} />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiCard label="Total Customers" value={customers.length} accent="lime" />
-        <KpiCard label="Portal Enabled" value={customers.filter((c) => c.portalEnabled).length} accent="positive" />
-        <KpiCard label="Assigned Accounts" value={customers.filter((c) => c.assignedToId).length} />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <KpiCard label="Total Customers" value={customers.length} icon="briefcase" active accent="lime" />
+        <KpiCard
+          label="Active Portals"
+          value={customers.filter((c) => c.portalEnabled).length}
+          hint="Real-time client visibility enabled"
+          icon="check"
+          accent="positive"
+        />
+        <KpiCard
+          label="Completed Filings"
+          value={customers.filter((c) => c.customerStageId === "stg-cust-completed").length}
+          icon="user-check"
+          accent="neutral"
+        />
       </div>
+
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        onReset={() => {
+          setSearch("");
+          setStatusFilter("all");
+        }}
+        quickTabs={
+          <SegmentTabs
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: "All Customers" },
+              { value: "active", label: "Portal Active" },
+              { value: "paused", label: "Portal Paused" },
+              { value: "completed", label: "Completed" },
+            ]}
+          />
+        }
+      />
 
       <DataTable
         data={filtered}
         columns={columns}
         getRowKey={(row) => row.id}
-        emptyIcon={customers.length > 0 ? "search-x" : "briefcase"}
+        onRowClick={setSelectedCustomer}
+        emptyIcon="briefcase"
         renderMobileCard={(row) => (
-          <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
+          <div
+            onClick={() => setSelectedCustomer(row)}
+            className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5"
+          >
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-sm font-medium text-ink">{row.fullName}</p>
-                <p className="text-xs text-muted">{row.businessName}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink truncate">{row.fullName}</p>
+                <p className="text-xs text-muted truncate">{row.businessName}</p>
               </div>
-              <StatusBadge label={stageNames[row.customerStageId] ?? "Active"} tone="forest" />
+              <StatusBadge label={stageNames[row.customerStageId] ?? "Onboarding"} tone="forest" />
             </div>
-            <div className="flex items-center justify-between pt-1 border-t border-line/60">
-              <span className="text-xs text-muted tabular-metrics">{row.phone}</span>
-              <ClickToCallButton
-                entityType="CUSTOMER"
-                entityId={row.id}
-                entityName={row.fullName}
-                phoneNumber={row.phone}
-              />
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60" onClick={(e) => e.stopPropagation()}>
+              <Switch checked={row.portalEnabled} onChange={() => toggleCustomerPortal.mutate(row.id)} />
+              <div className="flex items-center gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => setSelectedCustomer(row)}>
+                  Update Stage
+                </Button>
+                <ClickToCallButton
+                  entityType="CUSTOMER"
+                  entityId={row.id}
+                  entityName={row.fullName}
+                  phoneNumber={row.phone}
+                  compact
+                />
+              </div>
             </div>
           </div>
         )}
+      />
+
+      <CustomerDetailDrawer
+        customer={activeCustomer}
+        onClose={() => setSelectedCustomer(null)}
       />
     </div>
   );

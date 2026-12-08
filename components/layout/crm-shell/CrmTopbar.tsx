@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { APP_ROUTES, ROLE_LABELS } from "@/constants";
-import { useAuth } from "@/hooks";
+import { useAuth, useCallsQuery, useFollowUpsQuery, useTasksQuery } from "@/hooks";
 import { useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
 import { NotificationBell } from "@/components/shared";
@@ -11,6 +11,13 @@ import { Avatar, Button, Icon } from "@/components/ui";
 export function CrmTopbar() {
   const { user, quickSwitchRole, logout } = useAuth();
   const { setMobileMenuOpen } = useUiStore();
+  const { data: tasks = [] } = useTasksQuery();
+  const { data: followUps = [] } = useFollowUpsQuery();
+  const { data: calls = [] } = useCallsQuery();
+
+  const pendingTasks = tasks.filter((t) => t.status !== "COMPLETED").length;
+  const overdueFollowUps = followUps.filter((f) => f.status === "OVERDUE").length;
+  const missedCalls = calls.filter((c) => c.status === "MISSED").length;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur-sm sm:px-5 lg:px-6">
@@ -29,40 +36,75 @@ export function CrmTopbar() {
           <TaxBeamLogo compact />
         </Link>
 
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-1.5">
           <span className="inline-flex h-9 items-center gap-2 rounded-full border border-lime-ring/50 bg-lime-tint px-3.5 text-xs font-medium text-ink">
             <span className="size-2 rounded-full bg-lime border border-forest/30" />
             <span>{user ? ROLE_LABELS[user.role] : "CRM Workspace"}</span>
           </span>
 
           <Link
-            href={APP_ROUTES.LEADS}
-            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
+            href={APP_ROUTES.LEADS_CREATE}
+            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
           >
             <Icon name="plus" size={14} />
-            <span>Leads</span>
+            <span>Add Lead</span>
           </Link>
 
           <Link
             href={APP_ROUTES.FOLLOW_UPS}
-            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
+            className="hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
           >
             <Icon name="calendar-clock" size={14} />
-            <span>Follow-Ups</span>
+            <span>Follow-ups</span>
           </Link>
 
           <Link
-            href={APP_ROUTES.CALLS}
-            className="hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
+            href={APP_ROUTES.REPORTS}
+            className="hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
           >
-            <Icon name="phone-call" size={14} />
-            <span>Calls</span>
+            <Icon name="bar-chart" size={14} />
+            <span>Analytics</span>
+          </Link>
+
+          <Link
+            href={APP_ROUTES.CALENDAR}
+            className="hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-lime-ring/50 bg-lime-tint/70 px-3 text-xs font-medium text-forest hover:bg-lime"
+          >
+            <Icon name="calendar" size={14} />
+            <span>Calendar</span>
           </Link>
         </div>
       </div>
 
-      {/* Right: Stage-1 Role Switcher Preview + Bell + Settings + Logout */}
+      {/* Right: Unified LMS Alert Chips + Role Preview + Bell + Settings + Logout */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="hidden 2xl:flex items-center gap-1.5">
+          <Link
+            href={APP_ROUTES.TASKS}
+            title="Pending tasks"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 text-[11px] font-medium text-ink tabular-metrics hover:border-lime-ring"
+          >
+            <Icon name="check-square" size={13} className="text-forest" />
+            <span>{pendingTasks}</span>
+          </Link>
+          <Link
+            href={APP_ROUTES.FOLLOW_UPS}
+            title="Overdue follow-ups"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
+          >
+            <Icon name="calendar-clock" size={13} />
+            <span>{overdueFollowUps}</span>
+          </Link>
+          <Link
+            href={APP_ROUTES.CALLS}
+            title="Missed calls requiring callback"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
+          >
+            <Icon name="phone-missed" size={13} />
+            <span>{missedCalls}</span>
+          </Link>
+        </div>
+
         <div className="hidden xl:flex items-center gap-1 rounded-full border border-line bg-surface-muted p-1">
           {(["SUPER_ADMIN", "SALES_EXECUTIVE", "CUSTOMER"] as const).map((role) => (
             <button
@@ -78,7 +120,7 @@ export function CrmTopbar() {
           ))}
         </div>
 
-        <Link href={APP_ROUTES.LEADS} className="sm:hidden">
+        <Link href={APP_ROUTES.LEADS_CREATE} className="sm:hidden">
           <Button size="sm" variant="lime">
             <Icon name="plus" size={14} />
             <span>Lead</span>

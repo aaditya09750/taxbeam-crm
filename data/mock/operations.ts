@@ -89,6 +89,22 @@ export const MOCK_FOLLOW_UPS: FollowUpItem[] = [
     completedAt: null,
     createdAt: "2026-12-05T15:05:00Z",
   },
+  {
+    id: "fup-003",
+    entityType: "CUSTOMER",
+    entityId: "cust-001",
+    entityName: "Kiran Patel",
+    phoneNumber: "+91 98201 44004",
+    scheduledAt: "2026-12-06T12:15:00Z",
+    status: "COMPLETED",
+    remarks: "Confirm Q3 tax review status acknowledgment on customer portal.",
+    outcomeNote: "Client verified documents cleanly on portal.",
+    assignedToId: "usr-exec-1",
+    assignedToName: "Rahul Sharma",
+    channelHint: "EMAIL",
+    completedAt: "2026-12-06T12:25:00Z",
+    createdAt: "2026-12-05T14:00:00Z",
+  },
 ];
 
 export const MOCK_NOTIFICATIONS: AppNotification[] = [

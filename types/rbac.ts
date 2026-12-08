@@ -8,10 +8,18 @@ export type ModuleKey =
   | "calls"
   | "tasks"
   | "follow-ups"
+  | "calendar"
   | "notifications"
   | "reports"
+  | "users"
   | "settings"
   | "portal";
+
+export interface NavChildConfig {
+  label: string;
+  href: string;
+  roles: UserRole[];
+}
 
 export interface NavItemConfig {
   id: ModuleKey;
@@ -20,7 +28,8 @@ export interface NavItemConfig {
   icon: string;
   group: "CORE" | "MANAGEMENT" | "WORKSPACE" | "PORTAL";
   roles: UserRole[];
-  badgeKey?: "pendingTasks" | "overdueFollowUps" | "unreadNotifications";
+  badgeKey?: "pendingTasks" | "overdueFollowUps" | "unreadNotifications" | "missedCalls";
+  children?: NavChildConfig[];
 }
 
 export interface ManagedUser {
@@ -31,5 +40,8 @@ export interface ManagedUser {
   role: UserRole;
   active: boolean;
   permissions: ModuleKey[];
+  revokedReason?: string | null;
+  revokedAt?: string | null;
+  revokedByName?: string | null;
   createdAt: string;
 }

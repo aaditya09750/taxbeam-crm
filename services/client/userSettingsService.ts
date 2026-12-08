@@ -1,0 +1,180 @@
+import {
+  DEFAULT_BRAND_SETTINGS,
+  DEFAULT_PIPELINE_STAGES,
+  ROLE_DEFAULT_PERMISSIONS,
+} from "@/constants";
+import { MOCK_MANAGED_USERS, MOCK_NOTIFICATIONS } from "@/data";
+import { TB_STORAGE_KEYS, readStorageJson, writeStorageJson } from "@/lib";
+import type {
+  AppNotification,
+  BrandSettings,
+  ManagedUser,
+  ModuleKey,
+  PipelineStage,
+  UserRole,
+} from "@/types";
+
+export const userSettingsService = {
+  async listUsers(): Promise<ManagedUser[]> {
+    return readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
+  },
+
+  async createUser(input: { name: string; email: string; phone: string; role: UserRole }): Promise<ManagedUser> {
+    const existing = await this.listUsers();
+    const created: ManagedUser = {
+      id: `usr-${Date.now()}`,
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      role: input.role,
+      active: true,
+      permissions: [...ROLE_DEFAULT_PERMISSIONS[input.role]],
+      revokedReason: null,
+      revokedAt: null,
+      revokedByName: null,
+      createdAt: new Date().toISOString(),
+    };
+    writeStorageJson(TB_STORAGE_KEYS.USERS, [created, ...existing]);
+    return created;
+  },
+
+  async updateUserRoleAndPermissions(
+    userId: string,
+    patch: { role?: UserRole; permissions?: ModuleKey[] },
+  ): Promise<void> {
+    const existing = await this.listUsers();
+    writeStorageJson(
+      TB_STORAGE_KEYS.USERS,
+      existing.map((user) =>
+        user.id === userId
+          ? {
+              ...user,
+              role: patch.role ?? user.role,
+              permissions:
+                patch.permissions ?? (patch.role ? [...ROLE_DEFAULT_PERMISSIONS[patch.role]] : user.permissions),
+            }
+          : user,
+      ),
+    );
+  },
+
+  async revokeUser(userId: string, reason: string, actorName = "Aarav Mehta"): Promise<void> {
+    const existing = await this.listUsers();
+    const now = new Date().toISOString();
+    writeStorageJson(
+      TB_STORAGE_KEYS.USERS,
+      existing.map((u) =>
+        u.id === userId
+          ? {
+              ...u,
+              active: false,
+              revokedReason: reason,
+              revokedAt: now,
+              revokedByName: actorName,
+            }
+          : u,
+      ),
+    );
+  },
+
+  async reactivateUser(userId: string): Promise<void> {
+    const existing = await this.listUsers();
+    writeStorageJson(
+      TB_STORAGE_KEYS.USERS,
+      existing.map((u) =>
+        u.id === userId
+          ? {
+              ...u,
+              active: true,
+              revokedReason: null,
+              revokedAt: null,
+              revokedByName: null,
+            }
+          : u,
+      ),
+    );
+  },
+
+  async listStages(): Promise<PipelineStage[]> {
+    return readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES);
+  },
+
+  async updateStage(
+    stageId: string,
+    patch: Partial<Pick<PipelineStage, "name" | "colorTone" | "notifyOnEntry">>,
+  ): Promise<void> {
+    const stages = await this.listStages();
+    writeStorageJson(
+      TB_STORAGE_KEYS.STAGES,
+      stages.map((st) =>
+        st.id === stageId
+          ? {
+              ...st,
+              ...patch,
+              slug: patch.name ? patch.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : st.slug,
+            }
+          : st,
+      ),
+    );
+  },
+
+  async reorderStage(stageId: string, direction: "up" | "down"): Promise<void> {
+    const stages = await this.listStages();
+    const target = stages.find((s) => s.id === stageId);
+    if (!target) return;
+
+    const scoped = stages.filter((s) => s.scope === target.scope).sort((a, b) => a.order - b.order);
+    const idx = scoped.findIndex((s) => s.id === stageId);
+    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= scoped.length) return;
+
+    const a = scoped[idx];
+    const b = scoped[swapIdx];
+    const orderA = a.order;
+    a.order = b.order;
+    b.order = orderA;
+
+    const updatedScopedMap = new Map(scoped.map((item) => [item.id, item]));
+    writeStorageJson(
+      TB_STORAGE_KEYS.STAGES,
+      stages.map((st) => updatedScopedMap.get(st.id) ?? st),
+    );
+  },
+
+  async deleteStage(stageId: string): Promise<void> {
+    const stages = await this.listStages();
+    writeStorageJson(
+      TB_STORAGE_KEYS.STAGES,
+      stages.filter((s) => s.id !== stageId || s.isDefault || s.isTerminalWon || s.isTerminalLost),
+    );
+  },
+
+  async getBranding(): Promise<BrandSettings> {
+    return readStorageJson<BrandSettings>(TB_STORAGE_KEYS.BRANDING, DEFAULT_BRAND_SETTINGS);
+  },
+
+  async saveBranding(settings: BrandSettings): Promise<BrandSettings> {
+    writeStorageJson(TB_STORAGE_KEYS.BRANDING, settings);
+    return settings;
+  },
+
+  async listNotifications(): Promise<AppNotification[]> {
+    return readStorageJson<AppNotification[]>(TB_STORAGE_KEYS.NOTIFICATIONS, MOCK_NOTIFICATIONS);
+  },
+
+  async markNotificationRead(id: string): Promise<void> {
+    const all = await this.listNotifications();
+    writeStorageJson(
+      TB_STORAGE_KEYS.NOTIFICATIONS,
+      all.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+  },
+
+  async markAllNotificationsRead(): Promise<void> {
+    const all = await this.listNotifications();
+    writeStorageJson(
+      TB_STORAGE_KEYS.NOTIFICATIONS,
+      all.map((n) => ({ ...n, read: true })),
+    );
+  },
+};

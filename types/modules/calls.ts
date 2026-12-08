@@ -21,6 +21,7 @@ export interface CallLog {
   durationSeconds: number;
   notes: string;
   recordingUrl: string | null;
+  isOrphan?: boolean;
   startedAt: string;
 }
 

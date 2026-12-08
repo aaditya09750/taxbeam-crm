@@ -13,8 +13,15 @@ export interface Lead {
   phone: string;
   serviceCategory: string;
   source: LeadSource;
+  subSource?: string;
   priority: PriorityLevel;
   temperature: LeadTemperature;
+  leadScore?: number;
+  tags?: string[];
+  city?: string;
+  state?: string;
+  gstOrPanRef?: string;
+  expectedOnboardingDate?: string | null;
   stageId: string;
   assignedToId: string | null;
   assignedToName: string | null;
@@ -23,6 +30,49 @@ export interface Lead {
   lastCallAt: string | null;
   nextFollowUpAt: string | null;
   convertedCustomerId: string | null;
+  mergedIntoLeadId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface LeadSourceConfig {
+  id: string;
+  code: string;
+  name: string;
+  colorHex: string;
+  active: boolean;
+}
+
+export interface LeadSubSourceConfig {
+  id: string;
+  sourceCode: string;
+  code: string;
+  name: string;
+  active: boolean;
+}
+
+export interface SavedLeadView {
+  id: string;
+  name: string;
+  quickFilter: string;
+  stageFilter: string;
+  sourceFilter: string;
+  temperatureFilter: string;
+}
+
+export interface LeadAttachment {
+  id: string;
+  leadId: string;
+  name: string;
+  category: "KYC" | "GST_CERT" | "PROPOSAL" | "BANK_STATEMENT" | "OTHER";
+  sizeLabel: string;
+  uploadedByName: string;
+  uploadedAt: string;
+}
+
+export interface LeadConversionResult {
+  customerId: string;
+  customerCode: string;
+  portalEmail: string;
+  temporaryPassword: string;
 }

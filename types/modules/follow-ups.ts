@@ -11,6 +11,7 @@ export interface FollowUpItem {
   scheduledAt: string;
   status: FollowUpStatus;
   remarks: string;
+  outcomeNote?: string;
   assignedToId: string;
   assignedToName: string;
   channelHint: "CALL" | "EMAIL" | "MEETING";

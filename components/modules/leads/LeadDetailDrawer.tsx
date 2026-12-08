@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useLeadMutations, useStagesQuery } from "@/hooks";
+import Link from "next/link";
+import { APP_ROUTES } from "@/constants";
+import { useLeadActivitiesQuery, useLeadMutations, useStagesQuery } from "@/hooks";
 import { formatCurrencyInr } from "@/lib";
-import { crmClientService } from "@/services";
 import type { Lead } from "@/types";
 import { ActivityTimeline, ClickToCallButton, CreateTaskModal, ScheduleFollowUpModal } from "@/components/shared";
 import { Button, Drawer, Icon, Select, StatusBadge } from "@/components/ui";
@@ -11,18 +12,20 @@ import { Button, Drawer, Icon, Select, StatusBadge } from "@/components/ui";
 interface LeadDetailDrawerProps {
   lead: Lead | null;
   onClose: () => void;
+  onEdit?: (lead: Lead) => void;
+  onConvert?: (lead: Lead) => void;
 }
 
-export function LeadDetailDrawer({ lead, onClose }: LeadDetailDrawerProps) {
+export function LeadDetailDrawer({ lead, onClose, onEdit, onConvert }: LeadDetailDrawerProps) {
   const { data: stages = [] } = useStagesQuery();
   const { updateLeadStage } = useLeadMutations();
+  const { data: activities = [] } = useLeadActivitiesQuery("LEAD", lead?.id ?? "");
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
 
   if (!lead) return null;
 
   const leadStages = stages.filter((s) => s.scope === "LEAD");
-  const activities = crmClientService.getActivities().filter((a) => a.entityType === "LEAD" && a.entityId === lead.id);
 
   return (
     <>
@@ -61,18 +64,37 @@ export function LeadDetailDrawer({ lead, onClose }: LeadDetailDrawerProps) {
 
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge label={lead.temperature} tone={lead.temperature === "HOT" ? "danger" : "lime"} />
+            <StatusBadge label={`Score ${lead.leadScore ?? 60}`} tone="positive" />
             <StatusBadge label={`Priority: ${lead.priority}`} tone="neutral" />
             <StatusBadge label={lead.assignedToName ?? "Unassigned"} tone="forest" />
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setFollowUpOpen(true)}>
-              <Icon name="calendar-clock" size={15} />
-              <span>Schedule Follow-Up</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`${APP_ROUTES.LEADS}/${lead.id}`} onClick={onClose}>
+              <Button variant="lime" size="sm">
+                <Icon name="arrow-up-right" size={14} />
+                <span>Full Profile</span>
+              </Button>
+            </Link>
+            {onEdit && (
+              <Button variant="outline" size="sm" onClick={() => onEdit(lead)}>
+                <Icon name="pencil" size={14} />
+                <span>Edit</span>
+              </Button>
+            )}
+            {onConvert && !lead.convertedCustomerId && (
+              <Button variant="forest" size="sm" onClick={() => onConvert(lead)}>
+                <Icon name="user-check" size={14} />
+                <span>Convert</span>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setFollowUpOpen(true)}>
+              <Icon name="calendar-clock" size={14} />
+              <span>Follow-Up</span>
             </Button>
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setTaskOpen(true)}>
-              <Icon name="check-square" size={15} />
-              <span>Add Task</span>
+            <Button variant="outline" size="sm" onClick={() => setTaskOpen(true)}>
+              <Icon name="check-square" size={14} />
+              <span>Task</span>
             </Button>
           </div>
 

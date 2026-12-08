@@ -39,3 +39,17 @@ export interface ActivityEntry {
   createdAt: string;
   meta?: Record<string, string | number | boolean>;
 }
+
+export interface CalendarEventItem {
+  id: string;
+  title: string;
+  kind: "FOLLOW_UP" | "TASK";
+  dateIso: string;
+  status: string;
+  metaLabel: string;
+  entityType: EntityType | null;
+  entityId: string | null;
+  entityName: string | null;
+  assigneeName: string;
+  href: string;
+}
