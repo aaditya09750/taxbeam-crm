@@ -15,11 +15,13 @@ import {
   isSameCalendarDay,
 } from "@/lib";
 import type { CalendarEventItem } from "@/types";
-import { ClickToCallButton, CreateTaskModal } from "@/components/shared";
+import { ClickToCallButton, CreateTaskModal, ScheduleFollowUpModal } from "@/components/shared";
 import {
   Button,
+  EmptyState,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   StatusBadge,
 } from "@/components/ui";
@@ -31,8 +33,20 @@ interface CalendarDisplayEvent extends CalendarEventItem {
 }
 
 export function CalendarContent() {
-  const { data: followUps = [] } = useFollowUpsQuery();
-  const { data: tasks = [] } = useTasksQuery();
+  const {
+    data: followUps = [],
+    isLoading: fupsLoading,
+    isError: fupsError,
+    error: fupsErrObj,
+    refetch: refetchFups,
+  } = useFollowUpsQuery();
+  const {
+    data: tasks = [],
+    isLoading: tasksLoading,
+    isError: tasksError,
+    error: tasksErrObj,
+    refetch: refetchTasks,
+  } = useTasksQuery();
   const { updateTaskStatus } = useOperationsSuiteMutations();
 
   const today = useMemo(() => new Date(), []);
@@ -40,6 +54,7 @@ export function CalendarContent() {
   const [selectedDate, setSelectedDate] = useState<Date>(() => today);
   const [filterKind, setFilterKind] = useState<"ALL" | "FOLLOW_UP" | "TASK">("ALL");
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const [createFollowUpOpen, setCreateFollowUpOpen] = useState(false);
 
   const monthCells = useMemo(
     () => getCalendarMonthGrid(cursorMonth.getFullYear(), cursorMonth.getMonth()),
@@ -97,6 +112,32 @@ export function CalendarContent() {
     year: "numeric",
   }).format(selectedDate);
 
+  if ((fupsLoading || tasksLoading) && followUps.length === 0 && tasks.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if ((fupsError || tasksError) && followUps.length === 0 && tasks.length === 0) {
+    const err = fupsErrObj ?? tasksErrObj;
+    return (
+      <EmptyState
+        title="Unable to load schedule calendar"
+        description={err instanceof Error ? err.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button
+            variant="lime"
+            onClick={() => {
+              void refetchFups();
+              void refetchTasks();
+            }}
+          >
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -117,6 +158,10 @@ export function CalendarContent() {
               { value: "TASK", label: "Tasks" },
             ]}
           />
+          <Button variant="outline" size="sm" onClick={() => setCreateFollowUpOpen(true)}>
+            <Icon name="calendar-clock" size={15} />
+            <span>Add Follow-Up</span>
+          </Button>
           <Button variant="lime" size="sm" onClick={() => setCreateTaskOpen(true)}>
             <Icon name="plus" size={15} />
             <span>Add Task</span>
@@ -308,6 +353,7 @@ export function CalendarContent() {
       </div>
 
       <CreateTaskModal open={createTaskOpen} onClose={() => setCreateTaskOpen(false)} />
+      <ScheduleFollowUpModal open={createFollowUpOpen} onClose={() => setCreateFollowUpOpen(false)} />
     </div>
   );
 }

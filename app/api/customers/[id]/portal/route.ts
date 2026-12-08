@@ -7,7 +7,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const session = await requireSession(req);
     requireCrmStaff(session, "customers");
     const { id } = await params;
-    const updated = await customerPortalServerService.togglePortal(id);
+    const updated = await customerPortalServerService.togglePortal(session, id);
     return okJson(updated);
   } catch (err) {
     return errorJson(err);

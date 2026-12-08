@@ -3,8 +3,12 @@ import {
   ApiError,
   assertLeadScopeAccess,
   assertValidObjectId,
+  buildLeadScopeWhere,
   cleanOptionalString,
+  generateNextLeadCode,
+  isUniqueConstraintCollision,
   isValidObjectId,
+  parseOptionalValidDate,
   parseTagsArray,
   prisma,
   sanitizeCsvCell,
@@ -18,27 +22,6 @@ import {
   serializeLead,
   serializeStageChangeLog,
 } from "./serializers";
-
-async function nextLeadCode(attempt = 0): Promise<string> {
-  const rows = await prisma.lead.findMany({ select: { leadCode: true } });
-  let maxNumber = 100;
-  for (const row of rows) {
-    const match = /^TB-L-(\d+)$/i.exec(row.leadCode);
-    if (match) {
-      const parsed = Number.parseInt(match[1], 10);
-      if (parsed > maxNumber) maxNumber = parsed;
-    }
-  }
-  return `TB-L-${maxNumber + 1 + attempt}`;
-}
-
-function isUniqueLeadCodeCollision(err: unknown): boolean {
-  if (typeof err !== "object" || err === null) return false;
-  const record = err as { code?: unknown; meta?: { target?: unknown } };
-  if (record.code !== "P2002") return false;
-  const target = String(record.meta?.target ?? "");
-  return target.includes("leadCode") || target === "";
-}
 
 async function resolveDefaultLeadStage(): Promise<{ id: string; slug: string }> {
   const stage =
@@ -64,27 +47,10 @@ async function resolveLeadStage(stageId?: string): Promise<{ id: string; slug: s
   return matched;
 }
 
-function parseOptionalDate(raw?: string): Date | null {
-  const clean = cleanOptionalString(raw);
-  if (!clean) return null;
-  const date = new Date(clean);
-  if (Number.isNaN(date.getTime())) {
-    throw new ApiError(400, "INVALID_DATE", "Expected onboarding date is invalid.");
-  }
-  return date;
-}
-
 export const leadServerService = {
   async list(session: AuthenticatedSession): Promise<Lead[]> {
-    const where =
-      session.role === "SUPER_ADMIN"
-        ? { mergedIntoLeadId: null }
-        : {
-            mergedIntoLeadId: null,
-            OR: [{ assignedToId: session.id }, { assignedToId: null }],
-          };
     const rows = await prisma.lead.findMany({
-      where,
+      where: buildLeadScopeWhere(session),
       orderBy: { createdAt: "desc" },
     });
     return rows.map(serializeLead);
@@ -109,14 +75,14 @@ export const leadServerService = {
         })
       : null;
 
-    const onboardingDate = parseOptionalDate(values.expectedOnboardingDate);
+    const onboardingDate = parseOptionalValidDate(values.expectedOnboardingDate, "Expected onboarding date");
     const cleanGstOrPan = cleanOptionalString(values.gstOrPanRef)?.toUpperCase() ?? null;
     const cleanEstimatedFee =
       typeof values.estimatedValueInr === "number" && Number.isFinite(values.estimatedValueInr)
         ? Math.max(0, Math.round(values.estimatedValueInr))
         : 25000;
 
-    const tags = parseTagsArray(values.tagsText);
+    const tags = parseTagsArray(values.tagsText ?? undefined);
     const createdTemp = {
       id: "draft",
       leadCode: "TB-L-NEW",
@@ -137,8 +103,9 @@ export const leadServerService = {
       stageId,
       assignedToId: owner?.id ?? null,
       assignedToName: owner?.name ?? null,
+      mergedIntoLeadId: null,
       estimatedValueInr: cleanEstimatedFee,
-      notesSummary: values.notesSummary.trim(),
+      notesSummary: (values.notesSummary ?? "").trim(),
       lastCallAt: null,
       nextFollowUpAt: null,
       convertedCustomerId: null,
@@ -168,6 +135,7 @@ export const leadServerService = {
       stageId,
       assignedToId: owner?.id ?? null,
       assignedToName: owner?.name ?? null,
+      mergedIntoLeadId: null,
       estimatedValueInr: cleanEstimatedFee,
       notesSummary: createdTemp.notesSummary,
     };
@@ -177,13 +145,13 @@ export const leadServerService = {
       try {
         row = await prisma.lead.create({
           data: {
-            leadCode: await nextLeadCode(attempt),
+            leadCode: await generateNextLeadCode(attempt),
             ...createPayload,
           },
         });
         break;
       } catch (err) {
-        if (!isUniqueLeadCodeCollision(err) || attempt === 4) {
+        if (!isUniqueConstraintCollision(err, "leadCode") || attempt === 4) {
           throw err;
         }
       }
@@ -233,23 +201,29 @@ export const leadServerService = {
 
     let nextOwnerId = existing.assignedToId;
     let nextOwnerName = existing.assignedToName;
+    let nextOwnerRole: string | null = null;
     if (values.assignedToId !== undefined) {
       if (isValidObjectId(values.assignedToId)) {
         const owner = await prisma.user.findUnique({
           where: { id: values.assignedToId },
-          select: { id: true, name: true },
+          select: { id: true, name: true, role: true },
         });
         nextOwnerId = owner?.id ?? null;
         nextOwnerName = owner?.name ?? null;
+        nextOwnerRole = owner?.role ?? null;
       } else {
         nextOwnerId = null;
         nextOwnerName = null;
       }
     }
+    const ownerChanged = nextOwnerId !== existing.assignedToId;
 
     const nextStageId =
       values.stageId && isValidObjectId(values.stageId) ? values.stageId : existing.stageId;
     const stageChanged = nextStageId !== existing.stageId;
+    if (stageChanged && values.stageId) {
+      await resolveLeadStage(nextStageId);
+    }
 
     const updated = await prisma.lead.update({
       where: { id },
@@ -272,19 +246,41 @@ export const leadServerService = {
           : {}),
         ...(values.expectedOnboardingDate !== undefined
           ? {
-              expectedOnboardingDate: parseOptionalDate(values.expectedOnboardingDate),
+              expectedOnboardingDate: parseOptionalValidDate(
+                values.expectedOnboardingDate,
+                "Expected onboarding date",
+              ),
             }
           : {}),
         ...(values.estimatedValueInr !== undefined
-          ? { estimatedValueInr: Math.max(0, Math.round(values.estimatedValueInr)) }
+          ? {
+              estimatedValueInr:
+                typeof values.estimatedValueInr === "number" && Number.isFinite(values.estimatedValueInr)
+                  ? Math.max(0, Math.round(values.estimatedValueInr))
+                  : 0,
+            }
           : {}),
-        ...(values.notesSummary !== undefined ? { notesSummary: values.notesSummary.trim() } : {}),
-        ...(values.tagsText !== undefined ? { tags: parseTagsArray(values.tagsText) } : {}),
+        ...(values.notesSummary !== undefined ? { notesSummary: (values.notesSummary ?? "").trim() } : {}),
+        ...(values.tagsText !== undefined ? { tags: parseTagsArray(values.tagsText ?? undefined) } : {}),
         stageId: nextStageId,
         assignedToId: nextOwnerId,
         assignedToName: nextOwnerName,
       },
     });
+
+    if (ownerChanged && nextOwnerId && nextOwnerId !== session.id) {
+      await prisma.notification.create({
+        data: {
+          recipientRole: nextOwnerRole ?? "SALES_EXECUTIVE",
+          recipientUserId: nextOwnerId,
+          category: "LEAD_ASSIGNED",
+          title: "Lead Reassigned to You",
+          message: `${session.name} assigned ${updated.fullName} (${updated.businessName}) to you.`,
+          entityType: "LEAD",
+          entityId: id,
+        },
+      });
+    }
 
     let stageSlug: string | undefined;
     if (stageChanged) {
@@ -313,6 +309,36 @@ export const leadServerService = {
             actorName: session.name,
           },
         }),
+        ...(toStage?.notifyOnEntry
+          ? [
+              prisma.notification.create({
+                data: {
+                  recipientRole: "SUPER_ADMIN",
+                  recipientUserId: null,
+                  category: "STAGE_CHANGE",
+                  title: `Stage Alert: ${toStage.name}`,
+                  message: `${updated.fullName} (${updated.businessName}) moved from ${fromStage?.name ?? "Previous"} to ${toStage.name} by ${session.name}.`,
+                  entityType: "LEAD",
+                  entityId: id,
+                },
+              }),
+              ...(nextOwnerId && nextOwnerId !== session.id
+                ? [
+                    prisma.notification.create({
+                      data: {
+                        recipientRole: nextOwnerRole ?? "SALES_EXECUTIVE",
+                        recipientUserId: nextOwnerId,
+                        category: "STAGE_CHANGE",
+                        title: `Lead Moved to ${toStage.name}`,
+                        message: `${updated.fullName} entered ${toStage.name}.`,
+                        entityType: "LEAD",
+                        entityId: id,
+                      },
+                    }),
+                  ]
+                : []),
+            ]
+          : []),
       ]);
     } else {
       const currentStage = await prisma.pipelineStage.findUnique({
@@ -339,6 +365,11 @@ export const leadServerService = {
   ): Promise<void> {
     const validIds = leadIdsRaw.filter(isValidObjectId);
     if (validIds.length === 0) return;
+
+    const existingRows = await prisma.lead.findMany({ where: { id: { in: validIds } } });
+    for (const row of existingRows) {
+      assertLeadScopeAccess(session, row);
+    }
 
     const owner = isValidObjectId(ownerIdRaw)
       ? await prisma.user.findUnique({
@@ -407,7 +438,7 @@ export const leadServerService = {
         ...row,
         fullName: sanitizeCsvCell(row.fullName),
         businessName: sanitizeCsvCell(row.businessName),
-        notesSummary: sanitizeCsvCell(row.notesSummary),
+        notesSummary: sanitizeCsvCell(row.notesSummary ?? ""),
         stageId: isValidObjectId(row.stageId) ? row.stageId : fallbackStage.id,
       });
       importedCount += 1;

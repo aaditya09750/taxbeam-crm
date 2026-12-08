@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   try {
     const session = await requireSession(req);
     requireCrmStaff(session);
-    const users = await userSettingsServerService.listUsers();
+    const users = await userSettingsServerService.listUsers(session);
     return okJson(users);
   } catch (err) {
     return errorJson(err);

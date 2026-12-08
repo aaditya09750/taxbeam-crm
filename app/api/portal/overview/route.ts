@@ -1,12 +1,7 @@
 import type { NextRequest } from "next/server";
-import { z } from "zod";
 import { errorJson, okJson, parseJsonBody, requireSession } from "@/lib/server";
+import { portalProfileSchema } from "@/lib/validations";
 import { customerPortalServerService } from "@/services/server";
-
-const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2),
-  phone: z.string().trim().min(8),
-});
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,7 +16,7 @@ export async function GET(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const session = await requireSession(req);
-    const body = await parseJsonBody(req, updateProfileSchema);
+    const body = await parseJsonBody(req, portalProfileSchema);
     const overview = await customerPortalServerService.updatePortalProfile(session, body);
     return okJson(overview);
   } catch (err) {

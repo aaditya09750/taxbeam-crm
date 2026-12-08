@@ -13,6 +13,7 @@ import { Button, FormField, Icon, Input } from "@/components/ui";
 export function LoginForm() {
   const { login, quickSwitchRole } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -21,6 +22,8 @@ export function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
       email: DEMO_AUTH_ACCOUNTS[0].user.email,
       password: DEMO_AUTH_ACCOUNTS[0].passwordHint,
@@ -28,7 +31,12 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: LoginFormValues) => {
-    await login(values);
+    setAuthError(null);
+    try {
+      await login(values);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Unable to sign in. Verify your credentials.");
+    }
   };
 
   return (
@@ -38,7 +46,12 @@ export function LoginForm() {
         <p className="mt-1.5 text-sm text-muted">Sign in with your Tax Beam account to access your workspace.</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {authError && (
+          <div className="rounded-[13px] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+            {authError}
+          </div>
+        )}
         <FormField label="Email Address" required error={errors.email?.message}>
           <Input type="email" placeholder="name@taxbeam.com" hasError={!!errors.email} {...register("email")} />
         </FormField>
@@ -89,9 +102,12 @@ export function LoginForm() {
               key={preset.user.id}
               type="button"
               onClick={() => {
+                setAuthError(null);
                 setValue("email", preset.user.email);
                 setValue("password", preset.passwordHint);
-                quickSwitchRole(preset.user.role);
+                void quickSwitchRole(preset.user.role).catch((err) => {
+                  setAuthError(err instanceof Error ? err.message : "Could not switch role.");
+                });
               }}
               className="min-h-10 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink whitespace-nowrap transition-all hover:border-lime-ring hover:bg-lime-tint"
             >

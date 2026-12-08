@@ -25,9 +25,24 @@ import {
 } from "./serializers";
 
 export const userSettingsServerService = {
-  async listUsers(): Promise<ManagedUser[]> {
-    const rows = await prisma.user.findMany({ orderBy: [{ createdAt: "asc" }, { name: "asc" }] });
-    return rows.map(serializeUser);
+  async listUsers(session?: AuthenticatedSession): Promise<ManagedUser[]> {
+    const isAdmin = !session || session.role === "SUPER_ADMIN";
+    const rows = await prisma.user.findMany({
+      where: isAdmin ? undefined : { active: true, role: { in: ["SUPER_ADMIN", "SALES_EXECUTIVE"] } },
+      orderBy: [{ createdAt: "asc" }, { name: "asc" }],
+    });
+    return rows.map((row) => {
+      const dto = serializeUser(row);
+      if (isAdmin) return dto;
+      return {
+        ...dto,
+        phone: "",
+        permissions: [],
+        revokedReason: null,
+        revokedAt: null,
+        revokedByName: null,
+      };
+    });
   },
 
   async createUser(input: {
@@ -289,7 +304,15 @@ export const userSettingsServerService = {
       session.role === "SUPER_ADMIN"
         ? {}
         : {
-            OR: [{ recipientUserId: session.id }, { recipientRole: session.role, recipientUserId: null }],
+            OR: [
+              { recipientUserId: session.id },
+              {
+                AND: [
+                  { recipientRole: session.role },
+                  { OR: [{ recipientUserId: null }, { recipientUserId: { isSet: false } }] },
+                ],
+              },
+            ],
           };
     const rows = await prisma.notification.findMany({
       where,
@@ -319,7 +342,18 @@ export const userSettingsServerService = {
       return;
     }
     await prisma.notification.updateMany({
-      where: { recipientUserId: session.id, read: false },
+      where: {
+        read: false,
+        OR: [
+          { recipientUserId: session.id },
+          {
+            AND: [
+              { recipientRole: session.role },
+              { OR: [{ recipientUserId: null }, { recipientUserId: { isSet: false } }] },
+            ],
+          },
+        ],
+      },
       data: { read: true },
     });
   },

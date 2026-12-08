@@ -5,7 +5,9 @@ import {
   assertLeadScopeAccess,
   assertValidObjectId,
   cleanOptionalString,
+  generateNextCustomerCode,
   hashPassword,
+  isUniqueConstraintCollision,
   isValidObjectId,
   prisma,
   type AuthenticatedSession,
@@ -13,19 +15,6 @@ import {
 import type { ConvertLeadValues } from "@/lib/validations";
 import type { LeadConversionResult } from "@/types";
 import { serializeLead } from "./serializers";
-
-async function nextCustomerCode(attempt = 0): Promise<string> {
-  const rows = await prisma.customer.findMany({ select: { customerCode: true } });
-  let maxNumber = 40;
-  for (const row of rows) {
-    const match = /^TB-C-(\d+)$/i.exec(row.customerCode);
-    if (match) {
-      const parsed = Number.parseInt(match[1], 10);
-      if (parsed > maxNumber) maxNumber = parsed;
-    }
-  }
-  return `TB-C-${String(maxNumber + 1 + attempt).padStart(3, "0")}`;
-}
 
 export const leadConversionServerService = {
   async convertToCustomer(
@@ -80,7 +69,7 @@ export const leadConversionServerService = {
     const normalizedGst = cleanOptionalString(input.gstOrPanRef)?.toUpperCase() ?? lead.gstOrPanRef;
 
     for (let attempt = 0; attempt < 5; attempt++) {
-      customerCode = await nextCustomerCode(attempt);
+      customerCode = await generateNextCustomerCode(attempt);
       try {
         customer = await prisma.customer.create({
           data: {
@@ -102,11 +91,7 @@ export const leadConversionServerService = {
         });
         break;
       } catch (err) {
-        const isUniqueCollision =
-          typeof err === "object" &&
-          err !== null &&
-          (err as { code?: unknown }).code === "P2002";
-        if (!isUniqueCollision || attempt === 4) {
+        if (!isUniqueConstraintCollision(err, "customerCode") || attempt === 4) {
           throw err;
         }
       }

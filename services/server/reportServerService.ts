@@ -1,26 +1,26 @@
-import { prisma, type AuthenticatedSession } from "@/lib/server";
+import { buildLeadScopeWhere, prisma, type AuthenticatedSession } from "@/lib/server";
 import type { CallTrendPoint, DashboardOverviewData, ExecutiveActivityStat } from "@/types";
 
 export const reportServerService = {
   async getDashboardOverview(session: AuthenticatedSession): Promise<DashboardOverviewData> {
-    const leadScope =
-      session.role === "SUPER_ADMIN"
-        ? { mergedIntoLeadId: null }
-        : {
-            mergedIntoLeadId: null,
-            OR: [{ assignedToId: session.id }, { assignedToId: null }],
-          };
+    const isAdmin = session.role === "SUPER_ADMIN";
+    const leadScope = buildLeadScopeWhere(session);
+    const ownerScope = isAdmin ? {} : { assignedToId: session.id };
+    const callScope = isAdmin ? {} : { executiveId: session.id };
 
     const [leads, customers, stages, tasks, followUps, calls, users] = await Promise.all([
       prisma.lead.findMany({ where: leadScope }),
-      prisma.customer.findMany({
-        where: session.role === "SUPER_ADMIN" ? {} : { assignedToId: session.id },
-      }),
+      prisma.customer.findMany({ where: ownerScope }),
       prisma.pipelineStage.findMany({ where: { scope: "LEAD" }, orderBy: { order: "asc" } }),
-      prisma.task.findMany(),
-      prisma.followUp.findMany(),
-      prisma.callLog.findMany({ orderBy: { startedAt: "asc" } }),
-      prisma.user.findMany({ where: { active: true, role: { in: ["SUPER_ADMIN", "SALES_EXECUTIVE"] } } }),
+      prisma.task.findMany({ where: ownerScope }),
+      prisma.followUp.findMany({ where: ownerScope }),
+      prisma.callLog.findMany({ where: callScope, orderBy: { startedAt: "asc" } }),
+      prisma.user.findMany({
+        where: isAdmin
+          ? { active: true, role: { in: ["SUPER_ADMIN", "SALES_EXECUTIVE"] } }
+          : { id: session.id },
+        orderBy: [{ createdAt: "asc" }, { name: "asc" }],
+      }),
     ]);
 
     const now = new Date();
@@ -42,10 +42,8 @@ export const reportServerService = {
       Math.min(98, Math.round(48 + connectedCallRate * 0.35 + conversionRate * 0.45 - overduePenalty)),
     );
 
-    const newStage = stages.find((s) => s.isDefault) ?? stages[0];
-    const newLeadsToday = leads.filter(
-      (l) => l.stageId === newStage?.id || l.createdAt >= startOfToday,
-    ).length;
+    const newLeadsToday = leads.filter((l) => l.createdAt >= startOfToday).length;
+    const callsToday = calls.filter((c) => c.startedAt >= startOfToday).length;
 
     const executiveStats: ExecutiveActivityStat[] = users.map((exec) => ({
       executiveId: exec.id,
@@ -113,7 +111,7 @@ export const reportServerService = {
       newLeadsToday,
       pendingTasks: tasks.filter((t) => t.status !== "COMPLETED").length,
       overdueFollowUps,
-      callsToday: calls.length,
+      callsToday,
       connectedCallRate,
       conversionRate,
       pipelineHealthScore,

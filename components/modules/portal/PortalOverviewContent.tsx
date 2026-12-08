@@ -2,12 +2,33 @@
 
 import { usePortalOverviewQuery } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
-import { Icon, StatusBadge } from "@/components/ui";
+import { Button, EmptyState, Icon, ModuleSkeleton, StatusBadge } from "@/components/ui";
 
 export function PortalOverviewContent() {
-  const { data: portal } = usePortalOverviewQuery();
+  const { data: portal, isLoading, isError, error, refetch } = usePortalOverviewQuery();
 
-  if (!portal) return null;
+  if (isLoading && !portal) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError || !portal) {
+    return (
+      <EmptyState
+        title="Customer Portal Unavailable"
+        description={
+          error instanceof Error
+            ? error.message
+            : "Your Customer Portal status is currently paused or unlinked. Contact Tax Beam support."
+        }
+        icon="info"
+        action={
+          <Button variant="lime" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   const completedCount = portal.milestones.filter((m) => m.completed).length;
   const totalCount = Math.max(1, portal.milestones.length);
@@ -101,23 +122,29 @@ export function PortalOverviewContent() {
         </div>
 
         <div className="space-y-3">
-          {portal.statusUpdates.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-2xl border border-line bg-surface-muted/45 p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-ink">{item.title}</p>
-                  <StatusBadge label={item.stageLabel} tone="forest" dot={false} />
+          {portal.statusUpdates.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-line p-5 text-center text-xs text-muted">
+              No status updates released yet.
+            </p>
+          ) : (
+            portal.statusUpdates.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-line bg-surface-muted/45 p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium text-ink">{item.title}</p>
+                    <StatusBadge label={item.stageLabel} tone="forest" dot={false} />
+                  </div>
+                  <p className="text-xs sm:text-sm text-ink-soft leading-relaxed">{item.message}</p>
                 </div>
-                <p className="text-xs sm:text-sm text-ink-soft leading-relaxed">{item.message}</p>
+                <span className="shrink-0 text-[11px] text-subtle tabular-metrics">
+                  {formatIstDateTime(item.createdAt)}
+                </span>
               </div>
-              <span className="shrink-0 text-[11px] text-subtle tabular-metrics">
-                {formatIstDateTime(item.createdAt)}
-              </span>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
     </div>

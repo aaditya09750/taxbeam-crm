@@ -5,18 +5,23 @@ import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
 import { useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
+import { useSessionStore } from "@/stores";
 import {
   Button,
   EmptyState,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   StatusBadge,
 } from "@/components/ui";
 
 export function NotificationsContent() {
-  const { data: notifications = [] } = useNotificationsQuery();
-  const { markNotificationRead, markAllNotificationsRead } = useOperationsSuiteMutations();
+  const { user } = useSessionStore();
+  const isAdmin = user?.role === "SUPER_ADMIN";
+  const { data: notifications = [], isLoading, isError, error, refetch } = useNotificationsQuery();
+  const { markNotificationRead, markAllNotificationsRead, syncOverdueReminders } =
+    useOperationsSuiteMutations();
 
   const [filterTab, setFilterTab] = useState("all");
 
@@ -31,6 +36,25 @@ export function NotificationsContent() {
     });
   }, [notifications, filterTab]);
 
+  if (isLoading && notifications.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && notifications.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load notifications"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -41,12 +65,25 @@ export function NotificationsContent() {
           </p>
         </div>
 
-        {unreadCount > 0 && (
-          <Button variant="lime" size="sm" onClick={() => markAllNotificationsRead.mutate()}>
-            <Icon name="check" size={14} />
-            <span>Mark All Read ({unreadCount})</span>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={syncOverdueReminders.isPending}
+              onClick={() => syncOverdueReminders.mutate()}
+            >
+              <Icon name="refresh" size={14} />
+              <span>{syncOverdueReminders.isPending ? "Checking..." : "Sync Overdue Alerts"}</span>
+            </Button>
+          )}
+          {unreadCount > 0 && (
+            <Button variant="lime" size="sm" onClick={() => markAllNotificationsRead.mutate()}>
+              <Icon name="check" size={14} />
+              <span>Mark All Read ({unreadCount})</span>
+            </Button>
+          )}
+        </div>
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">

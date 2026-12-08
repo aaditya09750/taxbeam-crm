@@ -178,4 +178,34 @@ export const taskFollowUpService = {
       ),
     );
   },
+
+  async updateFollowUp(
+    followUpId: string,
+    patch: { remarks?: string; channelHint?: FollowUpItem["channelHint"]; assignedToId?: string },
+  ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/follow-ups/${followUpId}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
+    const items = await this.listFollowUps();
+    writeStorageJson(
+      TB_STORAGE_KEYS.FOLLOW_UPS,
+      items.map((item) => (item.id === followUpId ? { ...item, ...patch } : item)),
+    );
+  },
+
+  async deleteFollowUp(followUpId: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/follow-ups/${followUpId}`, { method: "DELETE" });
+      return;
+    }
+    const items = await this.listFollowUps();
+    writeStorageJson(
+      TB_STORAGE_KEYS.FOLLOW_UPS,
+      items.filter((item) => item.id !== followUpId),
+    );
+  },
 };

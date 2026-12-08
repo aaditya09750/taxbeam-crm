@@ -63,14 +63,14 @@ export function parseOptionalInteger(digits: string): number | undefined {
 /**
  * Uppercases and keeps only alphanumeric characters for GSTIN / PAN fields (max 15 chars).
  */
-export function sanitizeGstinPanInput(raw: string): string {
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
+export function sanitizeGstinPanInput(raw: string, maxChars = 20): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, maxChars);
 }
 
 /**
  * Validates an optional Indian PAN (10 chars) or GSTIN (15 chars).
  */
-export function isValidGstinOrPan(raw?: string): boolean {
+export function isValidGstinOrPan(raw?: string | null): boolean {
   const clean = (raw ?? "").trim().toUpperCase();
   if (!clean) return true;
   return PAN_REGEX.test(clean) || GSTIN_REGEX.test(clean);
@@ -79,7 +79,7 @@ export function isValidGstinOrPan(raw?: string): boolean {
 /**
  * Checks whether an optional date string parses cleanly into a real calendar date.
  */
-export function isValidOptionalIsoDate(raw?: string): boolean {
+export function isValidOptionalIsoDate(raw?: string | null): boolean {
   const clean = (raw ?? "").trim();
   if (!clean) return true;
   return !Number.isNaN(Date.parse(clean));

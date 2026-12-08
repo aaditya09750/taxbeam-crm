@@ -8,7 +8,13 @@ import {
   type UseFormSetValue,
   type UseFormWatch,
 } from "react-hook-form";
-import { parseOptionalInteger, sanitizeGstinPanInput, sanitizeIntegerInput, sanitizePhoneInput } from "@/lib";
+import {
+  isValidGstinOrPan,
+  parseOptionalInteger,
+  sanitizeGstinPanInput,
+  sanitizeIntegerInput,
+  sanitizePhoneInput,
+} from "@/lib";
 import type { LeadFormValues } from "@/lib/validations";
 import type { SelectOption, UserRole } from "@/types";
 import { DateTimePicker, FormField, Input, Select, Textarea } from "@/components/ui";
@@ -44,6 +50,7 @@ export function LeadCoreFields({
   notesPlaceholder = "Requirement summary, expected package, or callback instruction...",
 }: LeadCoreFieldsProps) {
   const selectedOwnerId = watch("assignedToId") ?? "";
+  const gstValue = (watch("gstOrPanRef") ?? "").trim();
   const notesValue = watch("notesSummary") ?? "";
   const assignedToPeerExec =
     currentUserRole === "SALES_EXECUTIVE" &&
@@ -194,13 +201,21 @@ export function LeadCoreFields({
           />
         </FormField>
 
-        <FormField label="GSTIN / PAN (Optional)" error={errors.gstOrPanRef?.message}>
+        <FormField
+          label="GSTIN / PAN (Optional)"
+          error={errors.gstOrPanRef?.message}
+          hint={
+            gstValue && !isValidGstinOrPan(gstValue)
+              ? "Non-standard PAN (10) / GSTIN (15) format — optional, safe to save."
+              : undefined
+          }
+        >
           <Controller
             name="gstOrPanRef"
             control={control}
             render={({ field }) => (
               <Input
-                maxLength={15}
+                maxLength={20}
                 className="font-mono uppercase"
                 placeholder="e.g. 27AAACK9120L1Z1"
                 hasError={Boolean(errors.gstOrPanRef)}

@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { isValidPhoneNumber } from "../inputFilters";
 
 export const userFormSchema = z.object({
   name: z.string().trim().min(2, "Full name is required"),
   email: z.string().trim().email("Valid email address is required"),
-  phone: z.string().trim().min(8, "Valid phone number is required"),
+  phone: z.string().trim().refine((v) => isValidPhoneNumber(v), "Valid 10–15 digit phone number is required"),
   role: z.enum(["SUPER_ADMIN", "SALES_EXECUTIVE", "CUSTOMER"]),
 });
 

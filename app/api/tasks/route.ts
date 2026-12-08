@@ -5,12 +5,12 @@ import { taskFollowUpServerService } from "@/services/server";
 
 const createTaskSchema = z.object({
   title: z.string().trim().min(3),
-  description: z.string().max(600),
+  description: z.string().max(600).optional(),
   priority: z.enum(["HIGH", "MEDIUM", "LOW"]),
   dueDate: z.string().min(1),
-  entityType: z.enum(["LEAD", "CUSTOMER"]).nullable(),
-  entityId: z.string().nullable(),
-  entityName: z.string().nullable(),
+  entityType: z.enum(["LEAD", "CUSTOMER"]).nullable().optional(),
+  entityId: z.string().nullable().optional(),
+  entityName: z.string().nullable().optional(),
   assignedToId: z.string().min(1),
 });
 

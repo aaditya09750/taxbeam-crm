@@ -19,8 +19,9 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
 
   const visible = notifications.filter((item) => {
     if (portalOnly) return item.recipientRole === "CUSTOMER";
-    if (!user) return true;
-    return item.recipientRole === user.role || user.role === "SUPER_ADMIN";
+    if (!user) return item.recipientRole !== "CUSTOMER";
+    if (user.role === "SUPER_ADMIN") return item.recipientRole !== "CUSTOMER";
+    return item.recipientRole === user.role;
   });
 
   const unreadCount = visible.filter((n) => !n.read).length;

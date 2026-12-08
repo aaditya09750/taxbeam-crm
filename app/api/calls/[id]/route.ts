@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     requireCrmStaff(session, "calls");
     const { id } = await params;
     const body = await parseJsonBody(req, patchCallSchema);
-    const updated = await callServerService.updateNotes(id, body);
+    const updated = await callServerService.updateNotes(session, id, body);
     return okJson(updated);
   } catch (err) {
     return errorJson(err);

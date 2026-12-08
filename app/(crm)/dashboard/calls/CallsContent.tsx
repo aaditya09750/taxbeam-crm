@@ -11,9 +11,11 @@ import { ConvertOrphanCallModal, DialerModal, EditCallNotesModal } from "@/compo
 import {
   Button,
   DataTable,
+  EmptyState,
   Icon,
   Input,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -21,7 +23,7 @@ import {
 } from "@/components/ui";
 
 export function CallsContent() {
-  const { data: calls = [] } = useCallsQuery();
+  const { data: calls = [], isLoading, isError, error, refetch } = useCallsQuery();
   const { data: users = [] } = useUsersQuery();
 
   const [activeTab, setActiveTab] = useState("all");
@@ -39,7 +41,9 @@ export function CallsContent() {
   const execOptions = useMemo(
     () => [
       { value: "all", label: "All Executives" },
-      ...users.filter((u) => u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
+      ...users
+        .filter((u) => u.active && u.role !== "CUSTOMER")
+        .map((u) => ({ value: u.id, label: u.name })),
     ],
     [users],
   );
@@ -102,6 +106,25 @@ export function CallsContent() {
 
   const connectedCount = calls.filter((c) => c.status === "COMPLETED").length;
   const connectRate = calls.length > 0 ? Math.round((connectedCount / calls.length) * 100) : 0;
+
+  if (isLoading && calls.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && calls.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load call logs"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   const columns: DataColumn<CallLog>[] = [
     {

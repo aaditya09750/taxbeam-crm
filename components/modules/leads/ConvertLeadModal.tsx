@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useLeadSuiteMutations, useStagesQuery } from "@/hooks";
-import { sanitizeGstinPanInput, toast } from "@/lib";
+import { isValidGstinOrPan, sanitizeGstinPanInput, toast } from "@/lib";
 import { convertLeadSchema, type ConvertLeadValues } from "@/lib/validations";
 import type { Lead, LeadConversionResult } from "@/types";
 import { Button, FormField, Icon, Input, Modal, Select, Switch } from "@/components/ui";
@@ -65,6 +65,8 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
       setValue("customerStageId", defaultCustomerStageId);
     }
   }, [lead, defaultCustomerStageId, setValue, watch]);
+
+  const gstValue = (watch("gstOrPanRef") ?? "").trim();
 
   if (!lead) return null;
 
@@ -174,13 +176,21 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
             />
           </FormField>
 
-          <FormField label="GSTIN / PAN Reference" error={errors.gstOrPanRef?.message}>
+          <FormField
+            label="GSTIN / PAN Reference (Optional)"
+            error={errors.gstOrPanRef?.message}
+            hint={
+              gstValue && !isValidGstinOrPan(gstValue)
+                ? "Non-standard PAN (10) / GSTIN (15) format — optional, safe to convert."
+                : undefined
+            }
+          >
             <Controller
               name="gstOrPanRef"
               control={control}
               render={({ field }) => (
                 <Input
-                  maxLength={15}
+                  maxLength={20}
                   className="font-mono uppercase"
                   placeholder="e.g. 27AAACK9120L1Z1"
                   hasError={Boolean(errors.gstOrPanRef)}

@@ -12,6 +12,7 @@ import { Button, FormField, Icon, Input } from "@/components/ui";
 
 export function ForgotPasswordForm() {
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -19,13 +20,20 @@ export function ForgotPasswordForm() {
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: { email: "" },
   });
 
   const onSubmit = async (values: ForgotPasswordFormValues) => {
-    await authService.requestForgotPassword(values.email);
-    setSubmittedEmail(values.email);
-    toast.success(`Password reset instructions prepared for ${values.email}`);
+    setSubmitError(null);
+    try {
+      await authService.requestForgotPassword(values.email);
+      setSubmittedEmail(values.email);
+      toast.success(`Password reset instructions prepared for ${values.email}`);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not submit reset request.");
+    }
   };
 
   return (
@@ -52,7 +60,12 @@ export function ForgotPasswordForm() {
           </Button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {submitError && (
+            <div className="rounded-[13px] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+              {submitError}
+            </div>
+          )}
           <FormField label="Email Address" required error={errors.email?.message}>
             <Input type="email" placeholder="name@taxbeam.com" hasError={!!errors.email} {...register("email")} />
           </FormField>

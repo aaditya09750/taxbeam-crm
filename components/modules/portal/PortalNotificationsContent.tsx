@@ -2,11 +2,30 @@
 
 import { useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
-import { Button, EmptyState, Icon, StatusBadge } from "@/components/ui";
+import { Button, EmptyState, Icon, ModuleSkeleton, StatusBadge } from "@/components/ui";
 
 export function PortalNotificationsContent() {
-  const { data: notifications = [] } = useNotificationsQuery();
+  const { data: notifications = [], isLoading, isError, error, refetch } = useNotificationsQuery();
   const { markNotificationRead, markAllNotificationsRead } = useOperationsSuiteMutations();
+
+  if (isLoading && notifications.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && notifications.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load status notifications"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   const clientNotifications = notifications.filter((n) => n.recipientRole === "CUSTOMER");
   const unreadCount = clientNotifications.filter((n) => !n.read).length;

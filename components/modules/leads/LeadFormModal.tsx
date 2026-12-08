@@ -86,7 +86,7 @@ export function LeadFormModal({ open, onClose, editingLead = null, onCreated }: 
         gstOrPanRef: sanitizeGstinPanInput(editingLead.gstOrPanRef ?? ""),
         tagsText: editingLead.tags?.join(", ") ?? "",
         expectedOnboardingDate: editingLead.expectedOnboardingDate ?? "",
-        notesSummary: editingLead.notesSummary,
+        notesSummary: editingLead.notesSummary ?? "",
       });
     } else {
       reset(buildDefaultValues());

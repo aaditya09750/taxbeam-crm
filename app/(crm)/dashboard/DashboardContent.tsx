@@ -136,7 +136,9 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
       {/* Executive Performance Scoreboard with 7-Day Trend Sparklines */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-normal tracking-tight text-ink">Sales Executive Overview</h2>
+          <h2 className="text-base font-normal tracking-tight text-ink">
+            {user?.role === "SALES_EXECUTIVE" ? "My Performance Summary" : "Sales Executive Overview"}
+          </h2>
           <Link href={APP_ROUTES.REPORTS} className="text-xs font-medium text-forest hover:underline">
             Full Reports
           </Link>

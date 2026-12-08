@@ -2,6 +2,8 @@ import { calculateLeadScore } from "@/lib";
 import {
   ApiError,
   assertValidObjectId,
+  generateNextLeadCode,
+  isUniqueConstraintCollision,
   isValidObjectId,
   prisma,
   type AuthenticatedSession,
@@ -79,12 +81,17 @@ export const callServerService = {
   },
 
   async updateNotes(
+    session: AuthenticatedSession,
     callIdRaw: string,
     patch: { outcome: CallOutcome; notes: string },
   ): Promise<CallLog> {
     const id = assertValidObjectId(callIdRaw, "Call log");
     const existing = await prisma.callLog.findUnique({ where: { id } });
     if (!existing) throw new ApiError(404, "NOT_FOUND", "Call record not found.");
+
+    if (session.role !== "SUPER_ADMIN" && existing.executiveId !== session.id && !existing.isOrphan) {
+      throw new ApiError(403, "FORBIDDEN", "You can only update notes for your own call logs.");
+    }
 
     const updated = await prisma.callLog.update({
       where: { id },
@@ -119,42 +126,63 @@ export const callServerService = {
     const owner = isValidObjectId(input.assignedToId)
       ? await prisma.user.findUnique({
           where: { id: input.assignedToId },
-          select: { id: true, name: true },
+          select: { id: true, name: true, role: true },
         })
       : null;
 
-    const leadsCount = await prisma.lead.count();
-    const draftScore = calculateLeadScore({
-      email: input.email,
-      phone: call.phoneNumber,
-      priority: "HIGH",
-      temperature: "WARM",
-      stageId: stage.id,
-      estimatedValueInr: 35000,
-      lastCallAt: call.startedAt.toISOString(),
-    });
-
-    const newLead = await prisma.lead.create({
-      data: {
-        leadCode: `TB-L-${101 + leadsCount + Math.floor(Math.random() * 50)}`,
-        fullName: input.fullName.trim(),
-        businessName: input.businessName.trim(),
-        email: input.email.trim().toLowerCase(),
+    const draftScore = calculateLeadScore(
+      {
+        email: input.email,
         phone: call.phoneNumber,
-        serviceCategory: input.serviceCategory.trim(),
-        source: "COLD_CALL",
         priority: "HIGH",
         temperature: "WARM",
-        leadScore: draftScore,
-        tags: ["From Inbound Call"],
         stageId: stage.id,
-        assignedToId: owner?.id ?? null,
-        assignedToName: owner?.name ?? null,
         estimatedValueInr: 35000,
-        notesSummary: call.notes || "Converted from inbound helpline call.",
-        lastCallAt: call.startedAt,
+        lastCallAt: call.startedAt.toISOString(),
       },
-    });
+      stage.slug,
+    );
+
+    const leadData = {
+      fullName: input.fullName.trim(),
+      businessName: input.businessName.trim(),
+      email: input.email.trim().toLowerCase(),
+      phone: call.phoneNumber,
+      serviceCategory: input.serviceCategory.trim(),
+      source: "COLD_CALL",
+      priority: "HIGH",
+      temperature: "WARM",
+      leadScore: draftScore,
+      tags: ["From Inbound Call"],
+      stageId: stage.id,
+      assignedToId: owner?.id ?? null,
+      assignedToName: owner?.name ?? null,
+      mergedIntoLeadId: null,
+      estimatedValueInr: 35000,
+      notesSummary: call.notes || "Converted from inbound helpline call.",
+      lastCallAt: call.startedAt,
+    };
+
+    let newLead: Awaited<ReturnType<typeof prisma.lead.create>> | null = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        newLead = await prisma.lead.create({
+          data: {
+            leadCode: await generateNextLeadCode(attempt),
+            ...leadData,
+          },
+        });
+        break;
+      } catch (err) {
+        if (!isUniqueConstraintCollision(err, "leadCode") || attempt === 4) {
+          throw err;
+        }
+      }
+    }
+
+    if (!newLead) {
+      throw new ApiError(500, "LEAD_CREATE_FAILED", "Unable to generate unique lead reference.");
+    }
 
     await Promise.all([
       prisma.callLog.update({
@@ -176,6 +204,21 @@ export const callServerService = {
           actorName: session.name,
         },
       }),
+      ...(owner && owner.id !== session.id
+        ? [
+            prisma.notification.create({
+              data: {
+                recipientRole: owner.role,
+                recipientUserId: owner.id,
+                category: "LEAD_ASSIGNED",
+                title: "Inbound Call Assigned as Lead",
+                message: `${newLead.fullName} (${call.phoneNumber}) assigned from call logs.`,
+                entityType: "LEAD",
+                entityId: newLead.id,
+              },
+            }),
+          ]
+        : []),
     ]);
 
     return serializeLead(newLead);

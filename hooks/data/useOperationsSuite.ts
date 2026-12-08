@@ -107,9 +107,43 @@ export function useOperationsSuiteMutations() {
   const rescheduleFollowUp = useMutation({
     mutationFn: ({ followUpId, nextScheduledAt }: { followUpId: string; nextScheduledAt: string }) =>
       taskFollowUpService.rescheduleFollowUp(followUpId, nextScheduledAt),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Follow-up rescheduled.");
+    },
+  });
+
+  const updateFollowUp = useMutation({
+    mutationFn: ({
+      followUpId,
+      patch,
+    }: {
+      followUpId: string;
+      patch: { remarks?: string; channelHint?: "CALL" | "EMAIL" | "MEETING"; assignedToId?: string };
+    }) => taskFollowUpService.updateFollowUp(followUpId, patch),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+      toast.success("Follow-up updated.");
+    },
+  });
+
+  const deleteFollowUp = useMutation({
+    mutationFn: (followUpId: string) => taskFollowUpService.deleteFollowUp(followUpId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+      toast.success("Follow-up removed.");
+    },
+  });
+
+  const syncOverdueReminders = useMutation({
+    mutationFn: () => userSettingsService.syncOverdueReminders(),
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+      toast.success(
+        res.notificationsCreated > 0
+          ? `Synced alerts: ${res.notificationsCreated} new overdue reminder(s) queued.`
+          : "All overdue tasks & follow-ups synced cleanly.",
+      );
     },
   });
 
@@ -240,6 +274,9 @@ export function useOperationsSuiteMutations() {
     deleteTask,
     completeFollowUp,
     rescheduleFollowUp,
+    updateFollowUp,
+    deleteFollowUp,
+    syncOverdueReminders,
     updateCallNotes,
     convertOrphanCallToLead,
     createUser,

@@ -5,3 +5,4 @@ export * from "./rbac";
 export * from "./apiResponse";
 export * from "./rateLimit";
 export * from "./sanitize";
+export * from "./leadCodeGenerator";

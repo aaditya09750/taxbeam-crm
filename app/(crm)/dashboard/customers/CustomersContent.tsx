@@ -13,8 +13,10 @@ import { CustomerDetailDrawer } from "@/components/modules/customers";
 import {
   Button,
   DataTable,
+  EmptyState,
   FilterBar,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   StatusBadge,
   Switch,
@@ -22,7 +24,7 @@ import {
 } from "@/components/ui";
 
 export function CustomersContent() {
-  const { data: customers = [] } = useCustomersQuery();
+  const { data: customers = [], isLoading, isError, error, refetch } = useCustomersQuery();
   const { data: stages = [] } = useStagesQuery();
   const { toggleCustomerPortal } = useOperationsSuiteMutations();
 
@@ -124,6 +126,30 @@ export function CustomersContent() {
     },
   ];
 
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+  };
+
+  if (isLoading && customers.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && customers.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load customers"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       <header>
@@ -153,10 +179,7 @@ export function CustomersContent() {
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        onReset={() => {
-          setSearch("");
-          setStatusFilter("all");
-        }}
+        onReset={resetFilters}
         quickTabs={
           <SegmentTabs
             value={statusFilter}
@@ -176,7 +199,20 @@ export function CustomersContent() {
         columns={columns}
         getRowKey={(row) => row.id}
         onRowClick={setSelectedCustomer}
-        emptyIcon="briefcase"
+        emptyIcon={customers.length > 0 ? "search-x" : "briefcase"}
+        emptyTitle={customers.length > 0 ? "No customers match current filters" : "No converted customers yet"}
+        emptyDescription={
+          customers.length > 0
+            ? `${customers.length} customer(s) exist, but none match your search/status filter.`
+            : "Convert a qualified lead to create your first active Customer Portal client."
+        }
+        emptyAction={
+          customers.length > 0 ? (
+            <Button variant="outline" size="sm" onClick={resetFilters}>
+              Clear Active Filters
+            </Button>
+          ) : undefined
+        }
         renderMobileCard={(row) => (
           <div
             onClick={() => setSelectedCustomer(row)}

@@ -261,7 +261,7 @@ export const catalogServerService = {
   async listSavedViews(session: AuthenticatedSession): Promise<SavedLeadView[]> {
     const rows = await prisma.savedLeadView.findMany({
       where: {
-        OR: [{ userId: null }, { userId: session.id }],
+        OR: [{ userId: null }, { userId: { isSet: false } }, { userId: session.id }],
       },
       orderBy: { createdAt: "asc" },
     });

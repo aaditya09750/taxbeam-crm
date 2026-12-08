@@ -15,9 +15,11 @@ import { CreateTaskModal } from "@/components/shared";
 import {
   Button,
   DataTable,
+  EmptyState,
   FilterBar,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -32,9 +34,16 @@ const BOARD_STATUSES: Array<{ status: TaskStatus; label: string; dot: string }> 
 ];
 
 export function TasksContent() {
-  const { data: tasks = [] } = useTasksQuery();
+  const { data: tasks = [], isLoading, isError, error, refetch } = useTasksQuery();
   const { data: users = [] } = useUsersQuery();
   const { updateTaskStatus, deleteTask } = useOperationsSuiteMutations();
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatusTab("all");
+    setPriorityFilter("all");
+    setOwnerFilter("all");
+  };
 
   const [search, setSearch] = useState("");
   const [statusTab, setStatusTab] = useState("all");
@@ -148,6 +157,25 @@ export function TasksContent() {
     },
   ];
 
+  if (isLoading && tasks.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && tasks.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load tasks"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -214,12 +242,7 @@ export function TasksContent() {
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        onReset={() => {
-          setSearch("");
-          setStatusTab("all");
-          setPriorityFilter("all");
-          setOwnerFilter("all");
-        }}
+        onReset={resetFilters}
         quickTabs={
           <SegmentTabs
             value={statusTab}
@@ -250,7 +273,9 @@ export function TasksContent() {
               onChange={setOwnerFilter}
               options={[
                 { value: "all", label: "All Assignees" },
-                ...users.filter((u) => u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
+                ...users
+                  .filter((u) => u.active && u.role !== "CUSTOMER")
+                  .map((u) => ({ value: u.id, label: u.name })),
               ]}
             />
           </>
@@ -261,7 +286,26 @@ export function TasksContent() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {BOARD_STATUSES.map((col) => {
             const colTasks = filtered.filter((t) => t.status === col.status);
-            return (
+            if (isLoading && tasks.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && tasks.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load tasks"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
               <div
                 key={col.status}
                 className="rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5"
@@ -314,7 +358,24 @@ export function TasksContent() {
           data={filtered}
           columns={columns}
           getRowKey={(row) => row.id}
-          emptyIcon="check-circle"
+          emptyIcon={tasks.length > 0 ? "search-x" : "check-circle"}
+          emptyTitle={tasks.length > 0 ? "No tasks match active filters" : "No tasks assigned yet"}
+          emptyDescription={
+            tasks.length > 0
+              ? `${tasks.length} task(s) exist, but none match the selected filters.`
+              : "Assign your first compliance task or action item."
+          }
+          emptyAction={
+            tasks.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={resetFilters}>
+                Clear Active Filters
+              </Button>
+            ) : (
+              <Button variant="lime" size="sm" onClick={() => setCreateOpen(true)}>
+                Create Task
+              </Button>
+            )
+          }
           renderMobileCard={(row) => (
             <div className="rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-2.5">
               <div className="flex items-start justify-between gap-2">

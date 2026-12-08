@@ -16,6 +16,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "verify:api": "tsx scripts/verify-crm-workflow.ts",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run build"
   },
   "dependencies": {

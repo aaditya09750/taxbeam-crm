@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { NextRequest } from "next/server";
 import { ApiError } from "./apiResponse";
 import { prisma } from "./prisma";
@@ -80,4 +81,28 @@ export function assertLeadScopeAccess(
   if (lead.assignedToId && lead.assignedToId !== session.id) {
     throw new ApiError(403, "FORBIDDEN", "You can only access leads assigned to you or in the unassigned queue.");
   }
+}
+
+export function buildLeadScopeWhere(
+  session: Pick<AuthenticatedSession, "id" | "role">,
+): Prisma.LeadWhereInput {
+  // Prisma MongoDB `{ field: null }` misses documents where optional nullable fields are unset (`isSet: false`).
+  const notMerged: Prisma.LeadWhereInput = {
+    OR: [{ mergedIntoLeadId: null }, { mergedIntoLeadId: { isSet: false } }],
+  };
+  if (session.role === "SUPER_ADMIN") {
+    return notMerged;
+  }
+  return {
+    AND: [
+      notMerged,
+      {
+        OR: [
+          { assignedToId: session.id },
+          { assignedToId: null },
+          { assignedToId: { isSet: false } },
+        ],
+      },
+    ],
+  };
 }

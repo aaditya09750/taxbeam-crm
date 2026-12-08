@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useOperationsSuiteMutations, useTaxServicesQuery, useUsersQuery } from "@/hooks";
+import { useEffect, useMemo, useState } from "react";
+import { useOperationsSuiteMutations } from "@/hooks";
+import { useLeadFormDefaults } from "@/components/modules/leads";
 import type { CallLog } from "@/types";
 import { Button, FormField, Input, Modal, Select } from "@/components/ui";
 
@@ -11,49 +12,66 @@ interface ConvertOrphanCallModalProps {
 }
 
 export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModalProps) {
-  const { data: users = [] } = useUsersQuery();
-  const { data: services = [] } = useTaxServicesQuery();
+  const { services, defaultOwnerId, execOptions } = useLeadFormDefaults("Unassigned (Leave in Queue)");
   const { convertOrphanCallToLead } = useOperationsSuiteMutations();
 
-  const activeServices = services.filter((s) => s.active);
-  const firstActiveExecId = users.find((u) => u.active && u.role !== "CUSTOMER")?.id ?? "";
+  const activeServices = useMemo(() => services.filter((s) => s.active), [services]);
 
   const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [email, setEmail] = useState("");
-  const [serviceCategory, setServiceCategory] = useState<string>("");
+  const [serviceCategory, setServiceCategory] = useState("");
   const [assignedToId, setAssignedToId] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!serviceCategory && activeServices.length > 0) {
-      setServiceCategory(activeServices[0].name);
-    }
-    if (!assignedToId && firstActiveExecId) {
-      setAssignedToId(firstActiveExecId);
-    }
-  }, [activeServices, serviceCategory, firstActiveExecId, assignedToId]);
-
-  const execOptions = [
-    { value: "", label: "Unassigned (Leave in Queue)" },
-    ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
-  ];
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!call || !fullName.trim()) return;
-
-    await convertOrphanCallToLead.mutateAsync({
-      callId: call.id,
-      fullName: fullName.trim(),
-      businessName: businessName.trim() || `${fullName.trim()} Enterprises`,
-      email: email.trim() || `contact.${call.phoneNumber.replace(/\D/g, "").slice(-6)}@taxbeam.client`,
-      serviceCategory: serviceCategory || activeServices[0]?.name || "GST Registration & Filing",
-      assignedToId: assignedToId || null,
-    });
+    if (!call) return;
     setFullName("");
     setBusinessName("");
     setEmail("");
-    onClose();
+    setServiceCategory(activeServices[0]?.name ?? "GST Registration & Filing");
+    setAssignedToId(defaultOwnerId);
+    setNameError(null);
+    setEmailError(null);
+    setSubmitError(null);
+  }, [call, activeServices, defaultOwnerId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!call) return;
+    setNameError(null);
+    setEmailError(null);
+    setSubmitError(null);
+
+    const cleanName = fullName.trim();
+    if (cleanName.length < 2 || !/[A-Za-z]/.test(cleanName)) {
+      setNameError("Enter a valid contact name (at least 2 letters).");
+      return;
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailError("Enter a valid email address or leave blank.");
+      return;
+    }
+
+    try {
+      await convertOrphanCallToLead.mutateAsync({
+        callId: call.id,
+        fullName: cleanName,
+        businessName: businessName.trim() || `${cleanName} Enterprises`,
+        email:
+          cleanEmail ||
+          `contact.${call.phoneNumber.replace(/\D/g, "").slice(-6) || "client"}@taxbeam.client`,
+        serviceCategory: serviceCategory || activeServices[0]?.name || "GST Registration & Filing",
+        assignedToId: assignedToId || null,
+      });
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not convert orphan call.");
+    }
   };
 
   return (
@@ -63,11 +81,18 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
       title="Convert Orphan Call to Lead"
       subtitle={call ? `Phone ${call.phoneNumber} • Will link full call log into CRM` : ""}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
+        {submitError && (
+          <div className="rounded-[13px] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+            {submitError}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField label="Contact Name" required>
+          <FormField label="Contact Name" required error={nameError ?? undefined}>
             <Input
-              required
+              maxLength={80}
+              hasError={Boolean(nameError)}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Rajesh Patel"
@@ -75,6 +100,7 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
           </FormField>
           <FormField label="Business / Company Name">
             <Input
+              maxLength={120}
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder="e.g. Patel Exports LLP"
@@ -82,9 +108,12 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
           </FormField>
         </div>
 
-        <FormField label="Email Address">
+        <FormField label="Email Address" error={emailError ?? undefined}>
           <Input
             type="email"
+            inputMode="email"
+            maxLength={120}
+            hasError={Boolean(emailError)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="rajesh@patelexports.in"
@@ -105,7 +134,7 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
         </div>
 
         <div className="flex justify-end gap-2 border-t border-line pt-4">
-          <Button variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={convertOrphanCallToLead.isPending}>
             Cancel
           </Button>
           <Button type="submit" variant="lime" disabled={convertOrphanCallToLead.isPending}>

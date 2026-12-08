@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidGstinOrPan, isValidOptionalIsoDate, isValidPhoneNumber } from "../inputFilters";
+import { isValidOptionalIsoDate, isValidPhoneNumber } from "../inputFilters";
 
 export const leadFormSchema = z.object({
   fullName: z
@@ -50,7 +50,7 @@ export const leadFormSchema = z.object({
   gstOrPanRef: z
     .string()
     .trim()
-    .refine((v) => isValidGstinOrPan(v), "Enter a valid 10-char PAN or 15-char GSTIN")
+    .max(20, "GSTIN / PAN reference cannot exceed 20 characters")
     .optional(),
   tagsText: z.string().trim().max(200, "Tags cannot exceed 200 characters").optional(),
   expectedOnboardingDate: z
@@ -58,14 +58,14 @@ export const leadFormSchema = z.object({
     .trim()
     .refine((v) => isValidOptionalIsoDate(v), "Select a valid onboarding date")
     .optional(),
-  notesSummary: z.string().trim().max(500, "Notes cannot exceed 500 characters"),
+  notesSummary: z.string().trim().max(500, "Notes cannot exceed 500 characters").optional(),
 });
 
 export const convertLeadSchema = z.object({
   gstOrPanRef: z
     .string()
     .trim()
-    .refine((v) => isValidGstinOrPan(v), "Enter a valid 10-char PAN or 15-char GSTIN")
+    .max(20, "GSTIN / PAN reference cannot exceed 20 characters")
     .optional(),
   customerStageId: z.string().min(1, "Select initial customer stage"),
   portalEnabled: z.boolean(),

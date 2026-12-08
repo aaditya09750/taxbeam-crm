@@ -6,4 +6,5 @@ export * from "./callServerService";
 export * from "./taskFollowUpServerService";
 export * from "./customerPortalServerService";
 export * from "./reportServerService";
+export * from "./reminderServerService";
 export * from "./userSettingsServerService";

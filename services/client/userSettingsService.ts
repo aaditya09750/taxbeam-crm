@@ -297,4 +297,15 @@ export const userSettingsService = {
       all.map((n) => ({ ...n, read: true })),
     );
   },
+
+  async syncOverdueReminders(): Promise<{
+    overdueTasksMarked: number;
+    overdueFollowUpsMarked: number;
+    notificationsCreated: number;
+  }> {
+    if (isApiDataMode) {
+      return apiRequest("/api/cron/reminders", { method: "POST" });
+    }
+    return { overdueTasksMarked: 0, overdueFollowUpsMarked: 0, notificationsCreated: 0 };
+  },
 };

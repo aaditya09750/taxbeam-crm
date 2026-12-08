@@ -24,10 +24,13 @@ export const customerPortalServerService = {
     return serializeCustomer(row);
   },
 
-  async togglePortal(customerIdRaw: string): Promise<Customer> {
+  async togglePortal(session: AuthenticatedSession, customerIdRaw: string): Promise<Customer> {
     const id = assertValidObjectId(customerIdRaw, "Customer");
     const current = await prisma.customer.findUnique({ where: { id } });
     if (!current) throw new ApiError(404, "NOT_FOUND", "Customer record not found.");
+    if (session.role !== "SUPER_ADMIN" && current.assignedToId !== session.id) {
+      throw new ApiError(403, "FORBIDDEN", "Access denied to modify this customer's portal status.");
+    }
 
     const updated = await prisma.customer.update({
       where: { id },
@@ -59,6 +62,9 @@ export const customerPortalServerService = {
     ]);
 
     if (!customer) throw new ApiError(404, "NOT_FOUND", "Customer record not found.");
+    if (session.role !== "SUPER_ADMIN" && customer.assignedToId !== session.id) {
+      throw new ApiError(403, "FORBIDDEN", "Access denied to modify this customer's compliance stage.");
+    }
     if (!stage || stage.scope !== "CUSTOMER") {
       throw new ApiError(400, "INVALID_STAGE", "Select a valid Customer Compliance stage.");
     }
@@ -198,6 +204,9 @@ export const customerPortalServerService = {
     const customer = await prisma.customer.findFirst({ where: { userId: session.id } });
     if (!customer) {
       throw new ApiError(404, "PORTAL_NOT_FOUND", "No linked customer account found.");
+    }
+    if (session.role === "CUSTOMER" && !customer.portalEnabled) {
+      throw new ApiError(403, "PORTAL_PAUSED", "Portal access is currently paused. Contact Tax Beam support.");
     }
 
     await Promise.all([

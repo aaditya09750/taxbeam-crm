@@ -1,30 +1,75 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
 import { useOperationsSuiteMutations, usePortalOverviewQuery } from "@/hooks";
-import { Button, FormField, Icon, Input, StatusBadge } from "@/components/ui";
+import { sanitizePhoneInput } from "@/lib";
+import { portalProfileSchema, type PortalProfileValues } from "@/lib/validations";
+import { Button, EmptyState, FormField, Icon, Input, ModuleSkeleton, StatusBadge } from "@/components/ui";
 
 export function PortalProfileContent() {
-  const { data: portal } = usePortalOverviewQuery();
+  const { data: portal, isLoading, isError, error, refetch } = usePortalOverviewQuery();
   const { updatePortalProfile } = useOperationsSuiteMutations();
 
   const [editing, setEditing] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<PortalProfileValues>({
+    resolver: zodResolver(portalProfileSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
+    defaultValues: { fullName: "", phone: "" },
+  });
 
   useEffect(() => {
     if (!portal) return;
-    setFullName(portal.fullName);
-    setPhone(portal.phone);
-  }, [portal]);
+    reset({
+      fullName: portal.fullName,
+      phone: sanitizePhoneInput(portal.phone),
+    });
+  }, [portal, reset]);
 
-  if (!portal) return null;
+  if (isLoading && !portal) {
+    return <ModuleSkeleton />;
+  }
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) return;
-    await updatePortalProfile.mutateAsync({ fullName: fullName.trim(), phone: phone.trim() });
-    setEditing(false);
+  if (isError || !portal) {
+    return (
+      <EmptyState
+        title="Profile Unavailable"
+        description={
+          error instanceof Error
+            ? error.message
+            : "Your Customer Portal status is currently paused or unlinked."
+        }
+        icon="info"
+        action={
+          <Button variant="lime" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  const onSubmit = async (values: PortalProfileValues) => {
+    setSubmitError(null);
+    try {
+      await updatePortalProfile.mutateAsync({
+        fullName: values.fullName.trim(),
+        phone: sanitizePhoneInput(values.phone),
+      });
+      setEditing(false);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not save contact details.");
+    }
   };
 
   return (
@@ -36,7 +81,15 @@ export function PortalProfileContent() {
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge label={portal.customerCode} tone="lime" />
-          <Button variant="outline" size="sm" onClick={() => setEditing((v) => !v)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSubmitError(null);
+              setEditing((v) => !v);
+            }}
+          >
             <Icon name="pencil" size={14} />
             <span>{editing ? "Cancel" : "Update Contact"}</span>
           </Button>
@@ -44,18 +97,44 @@ export function PortalProfileContent() {
       </div>
 
       {editing ? (
-        <form onSubmit={handleSave} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {submitError && (
+            <div className="rounded-[13px] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+              {submitError}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Primary Authorized Contact" required>
-              <Input value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            <FormField label="Primary Authorized Contact" required error={errors.fullName?.message}>
+              <Input
+                maxLength={80}
+                hasError={Boolean(errors.fullName)}
+                {...register("fullName")}
+              />
             </FormField>
-            <FormField label="Registered Phone Number" required>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} required className="font-mono" />
+
+            <FormField label="Registered Phone Number" required error={errors.phone?.message}>
+              <Controller
+                name="phone"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    maxLength={20}
+                    className="font-mono tabular-metrics"
+                    hasError={Boolean(errors.phone)}
+                    value={field.value}
+                    onChange={(e) => field.onChange(sanitizePhoneInput(e.target.value))}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
             </FormField>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="lime" size="sm" type="submit" disabled={updatePortalProfile.isPending}>
-              {updatePortalProfile.isPending ? "Saving..." : "Save Contact Updates"}
+            <Button variant="lime" size="sm" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Contact Updates"}
             </Button>
           </div>
         </form>

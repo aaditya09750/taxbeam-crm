@@ -31,25 +31,36 @@ export function PipelineStagesPanel() {
   const [newStageName, setNewStageName] = useState("");
   const [stageScope, setStageScope] = useState<"LEAD" | "CUSTOMER">("LEAD");
   const [newTone, setNewTone] = useState<PipelineStage["colorTone"]>("lime");
+  const [addError, setAddError] = useState<string | null>(null);
 
   const [editingStage, setEditingStage] = useState<PipelineStage | null>(null);
   const [renameText, setRenameText] = useState("");
   const [editTone, setEditTone] = useState<PipelineStage["colorTone"]>("lime");
   const [notifyOnEntry, setNotifyOnEntry] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const sortedLeadStages = stages.filter((s) => s.scope === "LEAD").sort((a, b) => a.order - b.order);
   const sortedCustStages = stages.filter((s) => s.scope === "CUSTOMER").sort((a, b) => a.order - b.order);
 
   const handleAddStage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStageName.trim()) return;
-    await addPipelineStage.mutateAsync({
-      name: newStageName.trim(),
-      scope: stageScope,
-      colorTone: newTone,
-      notifyOnEntry: false,
-    });
-    setNewStageName("");
+    const cleanName = newStageName.trim();
+    if (cleanName.length < 2) {
+      setAddError("Stage name must be at least 2 characters.");
+      return;
+    }
+    setAddError(null);
+    try {
+      await addPipelineStage.mutateAsync({
+        name: cleanName,
+        scope: stageScope,
+        colorTone: newTone,
+        notifyOnEntry: false,
+      });
+      setNewStageName("");
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not add stage.");
+    }
   };
 
   const openEditStage = (stage: PipelineStage) => {
@@ -57,16 +68,27 @@ export function PipelineStagesPanel() {
     setRenameText(stage.name);
     setEditTone(stage.colorTone);
     setNotifyOnEntry(Boolean(stage.notifyOnEntry));
+    setEditError(null);
   };
 
   const handleSaveStageEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingStage || !renameText.trim()) return;
-    await updateStage.mutateAsync({
-      stageId: editingStage.id,
-      patch: { name: renameText.trim(), colorTone: editTone, notifyOnEntry },
-    });
-    setEditingStage(null);
+    if (!editingStage) return;
+    const cleanRename = renameText.trim();
+    if (cleanRename.length < 2) {
+      setEditError("Stage name must be at least 2 characters.");
+      return;
+    }
+    setEditError(null);
+    try {
+      await updateStage.mutateAsync({
+        stageId: editingStage.id,
+        patch: { name: cleanRename, colorTone: editTone, notifyOnEntry },
+      });
+      setEditingStage(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Could not update stage.");
+    }
   };
 
   const renderGroup = (title: string, items: PipelineStage[]) => (
@@ -123,15 +145,22 @@ export function PipelineStagesPanel() {
   return (
     <div className="space-y-4">
       <form
+        noValidate
         onSubmit={handleAddStage}
         className="rounded-[24px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] space-y-3"
       >
         <h2 className="text-sm font-medium text-ink">Add Custom Pipeline Stage</h2>
+        {addError && <p className="text-xs text-danger">{addError}</p>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             placeholder="e.g. ITR Docs Verification"
+            maxLength={50}
+            hasError={Boolean(addError)}
             value={newStageName}
-            onChange={(e) => setNewStageName(e.target.value)}
+            onChange={(e) => {
+              setNewStageName(e.target.value);
+              setAddError(null);
+            }}
           />
           <Select
             value={stageScope}
@@ -164,9 +193,17 @@ export function PipelineStagesPanel() {
         title="Edit Stage Configuration"
         subtitle={editingStage ? `${editingStage.scope} pipeline stage` : ""}
       >
-        <form onSubmit={handleSaveStageEdit} className="space-y-4">
-          <FormField label="Stage Name" required>
-            <Input value={renameText} onChange={(e) => setRenameText(e.target.value)} required />
+        <form noValidate onSubmit={handleSaveStageEdit} className="space-y-4">
+          <FormField label="Stage Name" required error={editError ?? undefined}>
+            <Input
+              value={renameText}
+              maxLength={50}
+              hasError={Boolean(editError)}
+              onChange={(e) => {
+                setRenameText(e.target.value);
+                setEditError(null);
+              }}
+            />
           </FormField>
           <FormField label="Badge Tone">
             <Select

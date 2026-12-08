@@ -101,7 +101,7 @@ export const leadService = {
       assignedToId: owner?.id ?? null,
       assignedToName: owner?.name ?? null,
       estimatedValueInr: values.estimatedValueInr ?? 30000,
-      notesSummary: values.notesSummary,
+      notesSummary: values.notesSummary ?? "",
       lastCallAt: null,
       nextFollowUpAt: null,
       convertedCustomerId: null,

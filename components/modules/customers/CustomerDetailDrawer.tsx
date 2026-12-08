@@ -37,6 +37,7 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
 
   const [stageId, setStageId] = useState("");
   const [officialMessage, setOfficialMessage] = useState("");
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
 
@@ -48,17 +49,27 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
     if (!customer) return;
     setStageId(customer.customerStageId);
     setOfficialMessage("");
+    setPublishError(null);
   }, [customer]);
 
   const handlePublishUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customer || !stageId) return;
-    await updateCustomerStage.mutateAsync({
-      customerId: customer.id,
-      customerStageId: stageId,
-      officialMessage: officialMessage.trim() || undefined,
-    });
-    setOfficialMessage("");
+    if (!customer) return;
+    if (!stageId) {
+      setPublishError("Select a Customer Compliance Stage.");
+      return;
+    }
+    setPublishError(null);
+    try {
+      await updateCustomerStage.mutateAsync({
+        customerId: customer.id,
+        customerStageId: stageId,
+        officialMessage: officialMessage.trim() || undefined,
+      });
+      setOfficialMessage("");
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not publish stage update.");
+    }
   };
 
   return (
@@ -146,9 +157,15 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
             </div>
 
             <form
+              noValidate
               onSubmit={handlePublishUpdate}
               className="rounded-2xl border border-lime-ring/50 bg-lime-tint/35 p-4 space-y-3"
             >
+              {publishError && (
+                <div className="rounded-[12px] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+                  {publishError}
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium uppercase tracking-wide text-forest">
                   Publish Official Portal Milestone
