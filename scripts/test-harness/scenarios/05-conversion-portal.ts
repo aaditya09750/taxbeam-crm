@@ -28,42 +28,42 @@ export async function runConversionAndPortalScenario(
   let customerId = "";
   const portalPassword = `Client@${ctx.runTag.slice(-4)}9`;
 
-  await suite.runStep("05.1 Moving Lead to notifyOnEntry stage creates StageChangeLog & STAGE_CHANGE Notification", async () => {
-    const moveRes = await clients.rahul.request<Lead>(`/api/leads/${leads.rahulLead.id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ stageId: catalog.notifyStage.id }),
-    });
-    assertEqual(moveRes.status, 200, "Stage transition failed");
-    assertEqual(moveRes.data?.stageId, catalog.notifyStage.id, "Stage ID mismatch");
+  await suite.runStep(
+    "05.1 Moving Lead to notifyOnEntry stage creates StageChangeLog & STAGE_CHANGE Notification",
+    async () => {
+      const moveRes = await clients.rahul.request<Lead>(`/api/leads/${leads.rahulLead.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ stageId: catalog.notifyStage.id }),
+      });
+      assertEqual(moveRes.status, 200, "Stage transition failed");
+      assertEqual(moveRes.data?.stageId, catalog.notifyStage.id, "Stage ID mismatch");
 
-    const stageLogs = await prisma.stageChangeLog.findMany({
-      where: { entityId: leads.rahulLead.id },
-    });
-    assert(stageLogs.length >= 1, "StageChangeLog record missing after transition");
+      const stageLogs = await prisma.stageChangeLog.findMany({
+        where: { entityId: leads.rahulLead.id },
+      });
+      assert(stageLogs.length >= 1, "StageChangeLog record missing after transition");
 
-    const stageNotifs = await prisma.notification.findMany({
-      where: { entityId: leads.rahulLead.id, category: "STAGE_CHANGE" },
-    });
-    assert(stageNotifs.length >= 1, "STAGE_CHANGE notification expected when notifyOnEntry=true");
-  });
+      const stageNotifs = await prisma.notification.findMany({
+        where: { entityId: leads.rahulLead.id, category: "STAGE_CHANGE" },
+      });
+      assert(stageNotifs.length >= 1, "STAGE_CHANGE notification expected when notifyOnEntry=true");
+    },
+  );
 
   await suite.runStep("05.2 Convert Lead -> Customer migrates Tasks, Follow-Ups & creates Portal account", async () => {
     const stagesRes = await clients.rahul.request<PipelineStage[]>("/api/settings/stages");
     const custStage = stagesRes.data?.find((s) => s.scope === "CUSTOMER");
     assert(custStage, "Customer stage missing");
 
-    const convertRes = await clients.rahul.request<LeadConversionResult>(
-      `/api/leads/${leads.rahulLead.id}/convert`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          gstOrPanRef: "27AAACK9120L1Z1",
-          customerStageId: custStage.id,
-          portalEnabled: true,
-          temporaryPassword: portalPassword,
-        }),
-      },
-    );
+    const convertRes = await clients.rahul.request<LeadConversionResult>(`/api/leads/${leads.rahulLead.id}/convert`, {
+      method: "POST",
+      body: JSON.stringify({
+        gstOrPanRef: "27AAACK9120L1Z1",
+        customerStageId: custStage.id,
+        portalEnabled: true,
+        temporaryPassword: portalPassword,
+      }),
+    });
     assertEqual(convertRes.status, 201, "Lead conversion failed");
     assert(convertRes.data?.customerId, "Converted customerId missing");
     customerId = convertRes.data.customerId;

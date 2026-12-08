@@ -12,9 +12,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         mutationCache: new MutationCache({
           onError: (error) => {
             const message =
-              error instanceof Error && error.message
-                ? error.message
-                : "Something went wrong. Please try again.";
+              error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.";
             toast.error(message);
           },
         }),

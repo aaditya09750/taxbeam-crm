@@ -69,10 +69,7 @@ export function LeadsContent() {
   const debouncedQuery = useDebounce(search, 300);
 
   const leadStages = useMemo(() => stages.filter((s) => s.scope === "LEAD"), [stages]);
-  const stageNameById = useMemo(
-    () => Object.fromEntries(leadStages.map((s) => [s.id, s.name])),
-    [leadStages],
-  );
+  const stageNameById = useMemo(() => Object.fromEntries(leadStages.map((s) => [s.id, s.name])), [leadStages]);
 
   const newLeadStageId = useMemo(
     () => leadStages.find((s) => s.isDefault || s.slug === "new-lead")?.id ?? leadStages[0]?.id ?? "",

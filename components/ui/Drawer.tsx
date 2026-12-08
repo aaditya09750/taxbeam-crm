@@ -19,7 +19,11 @@ const emptySubscribe = () => () => {};
 export function Drawer({ open, onClose, title, subtitle, headerActions, children }: DrawerProps) {
   useBodyScrollLock(open);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!open) return;

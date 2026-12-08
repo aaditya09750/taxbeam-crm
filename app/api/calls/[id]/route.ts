@@ -4,14 +4,7 @@ import { errorJson, okJson, parseJsonBody, requireCrmStaff, requireSession } fro
 import { callServerService } from "@/services/server";
 
 const patchCallSchema = z.object({
-  outcome: z.enum([
-    "INTERESTED",
-    "CALLBACK_REQUESTED",
-    "DOCUMENTS_PENDING",
-    "NO_ANSWER",
-    "NOT_INTERESTED",
-    "RESOLVED",
-  ]),
+  outcome: z.enum(["INTERESTED", "CALLBACK_REQUESTED", "DOCUMENTS_PENDING", "NO_ANSWER", "NOT_INTERESTED", "RESOLVED"]),
   notes: z.string().max(1000),
 });
 

@@ -23,15 +23,8 @@ export function LeadFormModal({ open, onClose, editingLead = null, onCreated }: 
   const { updateLead } = useLeadSuiteMutations();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const {
-    currentUser,
-    services,
-    defaultStageId,
-    defaultService,
-    defaultOwnerId,
-    execOptions,
-    buildDefaultValues,
-  } = useLeadFormDefaults("Unassigned (Assign Later)");
+  const { currentUser, services, defaultStageId, defaultService, defaultOwnerId, execOptions, buildDefaultValues } =
+    useLeadFormDefaults("Unassigned (Assign Later)");
 
   const {
     control,
@@ -78,9 +71,7 @@ export function LeadFormModal({ open, onClose, editingLead = null, onCreated }: 
         temperature: editingLead.temperature,
         stageId: editingLead.stageId,
         assignedToId: editingLead.assignedToId ?? "",
-        estimatedValueInr: Number.isFinite(editingLead.estimatedValueInr)
-          ? editingLead.estimatedValueInr
-          : undefined,
+        estimatedValueInr: Number.isFinite(editingLead.estimatedValueInr) ? editingLead.estimatedValueInr : undefined,
         city: editingLead.city ?? "",
         state: editingLead.state ?? "",
         gstOrPanRef: sanitizeGstinPanInput(editingLead.gstOrPanRef ?? ""),

@@ -35,9 +35,8 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
     pendingTasks: tasks.filter((t) => t.status !== "COMPLETED").length,
     overdueFollowUps: followUps.filter((f) => f.status === "OVERDUE").length,
     missedCalls: calls.filter((c) => c.status === "MISSED").length,
-    unreadNotifications: notifications.filter(
-      (n) => !n.read && (n.recipientRole === role || role === "SUPER_ADMIN"),
-    ).length,
+    unreadNotifications: notifications.filter((n) => !n.read && (n.recipientRole === role || role === "SUPER_ADMIN"))
+      .length,
   };
 
   const toggleSubmenu = (id: string) => {
@@ -106,7 +105,9 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
                           )}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            {active && <span className="size-2 shrink-0 rounded-full bg-lime border border-forest/30" />}
+                            {active && (
+                              <span className="size-2 shrink-0 rounded-full bg-lime border border-forest/30" />
+                            )}
                             <Icon name={item.icon} size={17} className={active ? "text-forest" : "text-muted"} />
                             <span className="truncate">{item.label}</span>
                           </span>
@@ -121,7 +122,9 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
                           <div className="ml-4 space-y-0.5 border-l border-line pl-3">
                             {childHrefs.map((sub) => {
                               const subActive =
-                                sub.href === "/dashboard/leads" || sub.href === "/dashboard/reports" || sub.href === "/dashboard/users"
+                                sub.href === "/dashboard/leads" ||
+                                sub.href === "/dashboard/reports" ||
+                                sub.href === "/dashboard/users"
                                   ? pathname === sub.href
                                   : pathname.startsWith(sub.href);
                               return (

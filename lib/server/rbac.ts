@@ -70,10 +70,7 @@ export function requireCrmStaff(session: AuthenticatedSession, moduleKey?: Modul
   }
 }
 
-export function assertLeadScopeAccess(
-  session: AuthenticatedSession,
-  lead: { assignedToId: string | null },
-): void {
+export function assertLeadScopeAccess(session: AuthenticatedSession, lead: { assignedToId: string | null }): void {
   if (session.role === "SUPER_ADMIN") return;
   if (session.role !== "SALES_EXECUTIVE") {
     throw new ApiError(403, "FORBIDDEN", "Access denied.");
@@ -83,9 +80,7 @@ export function assertLeadScopeAccess(
   }
 }
 
-export function buildLeadScopeWhere(
-  session: Pick<AuthenticatedSession, "id" | "role">,
-): Prisma.LeadWhereInput {
+export function buildLeadScopeWhere(session: Pick<AuthenticatedSession, "id" | "role">): Prisma.LeadWhereInput {
   // Prisma MongoDB `{ field: null }` misses documents where optional nullable fields are unset (`isSet: false`).
   const notMerged: Prisma.LeadWhereInput = {
     OR: [{ mergedIntoLeadId: null }, { mergedIntoLeadId: { isSet: false } }],
@@ -97,11 +92,7 @@ export function buildLeadScopeWhere(
     AND: [
       notMerged,
       {
-        OR: [
-          { assignedToId: session.id },
-          { assignedToId: null },
-          { assignedToId: { isSet: false } },
-        ],
+        OR: [{ assignedToId: session.id }, { assignedToId: null }, { assignedToId: { isSet: false } }],
       },
     ],
   };

@@ -335,7 +335,8 @@ async function seed() {
   });
 
   // Demo Customer + Live Portal Updates
-  const custStageDocs = stageIdBySlug.get("CUSTOMER:documents-collected") ?? stageIdBySlug.get("CUSTOMER:onboarding-started")!;
+  const custStageDocs =
+    stageIdBySlug.get("CUSTOMER:documents-collected") ?? stageIdBySlug.get("CUSTOMER:onboarding-started")!;
   const customer1 = await prisma.customer.upsert({
     where: { customerCode: "TB-C-041" },
     update: {},

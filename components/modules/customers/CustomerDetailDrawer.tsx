@@ -1,29 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  useLeadActivitiesQuery,
-  useOperationsSuiteMutations,
-  useStagesQuery,
-} from "@/hooks";
+import { useLeadActivitiesQuery, useOperationsSuiteMutations, useStagesQuery } from "@/hooks";
 import { formatIstDateTime } from "@/lib";
 import type { Customer } from "@/types";
-import {
-  ActivityTimeline,
-  ClickToCallButton,
-  CreateTaskModal,
-  ScheduleFollowUpModal,
-} from "@/components/shared";
-import {
-  Button,
-  Drawer,
-  FormField,
-  Icon,
-  Select,
-  StatusBadge,
-  Switch,
-  Textarea,
-} from "@/components/ui";
+import { ActivityTimeline, ClickToCallButton, CreateTaskModal, ScheduleFollowUpModal } from "@/components/shared";
+import { Button, Drawer, FormField, Icon, Select, StatusBadge, Switch, Textarea } from "@/components/ui";
 
 interface CustomerDetailDrawerProps {
   customer: Customer | null;
@@ -41,9 +23,7 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
 
-  const customerStages = stages
-    .filter((s) => s.scope === "CUSTOMER")
-    .sort((a, b) => a.order - b.order);
+  const customerStages = stages.filter((s) => s.scope === "CUSTOMER").sort((a, b) => a.order - b.order);
 
   useEffect(() => {
     if (!customer) return;
@@ -105,10 +85,7 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
                   label={customer.portalEnabled ? "Active" : "Paused"}
                   tone={customer.portalEnabled ? "positive" : "neutral"}
                 />
-                <Switch
-                  checked={customer.portalEnabled}
-                  onChange={() => toggleCustomerPortal.mutate(customer.id)}
-                />
+                <Switch checked={customer.portalEnabled} onChange={() => toggleCustomerPortal.mutate(customer.id)} />
               </div>
             </div>
 
@@ -202,9 +179,7 @@ export function CustomerDetailDrawer({ customer, onClose }: CustomerDetailDrawer
             </form>
 
             <div className="space-y-3">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
-                Engagement Activity History
-              </h3>
+              <h3 className="text-xs font-medium uppercase tracking-wide text-muted">Engagement Activity History</h3>
               <ActivityTimeline items={activities} />
             </div>
           </div>

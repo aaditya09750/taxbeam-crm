@@ -2,12 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib";
-import {
-  callService,
-  customerService,
-  taskFollowUpService,
-  userSettingsService,
-} from "@/services";
+import { callService, customerService, taskFollowUpService, userSettingsService } from "@/services";
 import type { BrandSettings, CallOutcome, ModuleKey, PipelineStage, TaskStatus, UserRole } from "@/types";
 
 export function useCustomerDetailQuery(id: string) {

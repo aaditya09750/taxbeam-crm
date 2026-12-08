@@ -136,9 +136,7 @@ export const leadService = {
     const next = existing.map((item) => {
       if (item.id !== id) return item;
       const owner =
-        values.assignedToId !== undefined
-          ? users.find((u) => u.id === values.assignedToId) ?? null
-          : undefined;
+        values.assignedToId !== undefined ? (users.find((u) => u.id === values.assignedToId) ?? null) : undefined;
       const merged: Lead = {
         ...item,
         fullName: values.fullName ?? item.fullName,
@@ -156,13 +154,15 @@ export const leadService = {
         state: values.state ?? item.state,
         gstOrPanRef: values.gstOrPanRef ?? item.gstOrPanRef,
         expectedOnboardingDate:
-          values.expectedOnboardingDate !== undefined ? values.expectedOnboardingDate || null : item.expectedOnboardingDate,
+          values.expectedOnboardingDate !== undefined
+            ? values.expectedOnboardingDate || null
+            : item.expectedOnboardingDate,
         stageId: values.stageId ?? item.stageId,
         estimatedValueInr: values.estimatedValueInr ?? item.estimatedValueInr,
         notesSummary: values.notesSummary ?? item.notesSummary,
         tags: values.tagsText !== undefined ? parseTags(values.tagsText) : item.tags,
-        assignedToId: owner !== undefined ? owner?.id ?? null : item.assignedToId,
-        assignedToName: owner !== undefined ? owner?.name ?? null : item.assignedToName,
+        assignedToId: owner !== undefined ? (owner?.id ?? null) : item.assignedToId,
+        assignedToName: owner !== undefined ? (owner?.name ?? null) : item.assignedToName,
         updatedAt: now,
       };
       merged.leadScore = calculateLeadScore(merged);
@@ -184,7 +184,7 @@ export const leadService = {
     }
     const existing = await this.list();
     const users = readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
-    const owner = ownerId ? users.find((u) => u.id === ownerId) ?? null : null;
+    const owner = ownerId ? (users.find((u) => u.id === ownerId) ?? null) : null;
     const now = new Date().toISOString();
     const idSet = new Set(leadIds);
 
@@ -289,8 +289,7 @@ export const leadService = {
 
     const customers = readStorageJson<Customer[]>(TB_STORAGE_KEYS.CUSTOMERS, []);
     const stages = readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES);
-    const wonStageId =
-      stages.find((s) => s.scope === "LEAD" && s.isTerminalWon)?.id ?? "stg-lead-converted";
+    const wonStageId = stages.find((s) => s.scope === "LEAD" && s.isTerminalWon)?.id ?? "stg-lead-converted";
     const now = new Date().toISOString();
     const customerId = `cust-${Date.now()}`;
     const customerCode = `TB-C-${String(41 + customers.length + 1).padStart(3, "0")}`;

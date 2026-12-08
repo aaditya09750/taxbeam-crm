@@ -1,8 +1,4 @@
-import {
-  DEFAULT_BRAND_SETTINGS,
-  DEFAULT_PIPELINE_STAGES,
-  ROLE_DEFAULT_PERMISSIONS,
-} from "@/constants";
+import { DEFAULT_BRAND_SETTINGS, DEFAULT_PIPELINE_STAGES, ROLE_DEFAULT_PERMISSIONS } from "@/constants";
 import { MOCK_CALLING_CONNECTIONS, MOCK_MANAGED_USERS, MOCK_NOTIFICATIONS } from "@/data";
 import { TB_STORAGE_KEYS, apiRequest, isApiDataMode, readStorageJson, writeStorageJson } from "@/lib";
 import type {

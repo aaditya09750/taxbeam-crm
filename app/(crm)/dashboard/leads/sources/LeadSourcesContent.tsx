@@ -41,13 +41,8 @@ export function LeadSourcesContent() {
   const { data: subSources = [] } = useLeadSubSourcesQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { createLeadSource, toggleLeadSource } = useLeadSuiteMutations();
-  const {
-    updateLeadSource,
-    deleteLeadSource,
-    createSubSource,
-    toggleSubSource,
-    deleteSubSource,
-  } = useCatalogMutations();
+  const { updateLeadSource, deleteLeadSource, createSubSource, toggleSubSource, deleteSubSource } =
+    useCatalogMutations();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -130,9 +125,7 @@ export function LeadSourcesContent() {
     return bestName;
   }, [sources, sourceMetrics]);
 
-  const activeSubList = managingSubFor
-    ? subSources.filter((s) => s.sourceCode === managingSubFor.code)
-    : [];
+  const activeSubList = managingSubFor ? subSources.filter((s) => s.sourceCode === managingSubFor.code) : [];
 
   const columns: DataColumn<LeadSourceConfig>[] = [
     {
@@ -242,9 +235,28 @@ export function LeadSourcesContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Configured Sources" value={sources.length} hint={`${activeCount} active channels`} icon="tag" active accent="lime" />
-        <KpiCard label="Sub-Sources" value={subSources.length} hint="Tracked UTM & campaign legs" icon="git-branch" accent="neutral" />
-        <KpiCard label="Top Channel" value={topChannel} hint="Highest lead volume" icon="trending-up" accent="positive" />
+        <KpiCard
+          label="Configured Sources"
+          value={sources.length}
+          hint={`${activeCount} active channels`}
+          icon="tag"
+          active
+          accent="lime"
+        />
+        <KpiCard
+          label="Sub-Sources"
+          value={subSources.length}
+          hint="Tracked UTM & campaign legs"
+          icon="git-branch"
+          accent="neutral"
+        />
+        <KpiCard
+          label="Top Channel"
+          value={topChannel}
+          hint="Highest lead volume"
+          icon="trending-up"
+          accent="positive"
+        />
         <KpiCard
           label="Source Conversions"
           value={totalConverted}
@@ -291,7 +303,9 @@ export function LeadSourcesContent() {
                 <Switch checked={row.active} onChange={() => toggleLeadSource.mutate(row.id)} />
               </div>
               <div className="flex items-center justify-between text-xs text-muted tabular-metrics">
-                <span>{stats.total} leads • {stats.converted} won</span>
+                <span>
+                  {stats.total} leads • {stats.converted} won
+                </span>
                 <div className="flex items-center gap-1.5">
                   <Button variant="outline" size="sm" onClick={() => openSubSources(row)}>
                     Sub-Sources

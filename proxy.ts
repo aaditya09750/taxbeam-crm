@@ -34,9 +34,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (session && isAuthPage) {
-    return NextResponse.redirect(
-      new URL(session.role === "CUSTOMER" ? "/portal" : "/dashboard", request.url),
-    );
+    return NextResponse.redirect(new URL(session.role === "CUSTOMER" ? "/portal" : "/dashboard", request.url));
   }
 
   if (session?.role === "CUSTOMER" && isCrmRoute) {

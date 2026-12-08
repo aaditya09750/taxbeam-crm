@@ -1,12 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import {
-  useLeadSourcesQuery,
-  useStagesQuery,
-  useTaxServicesQuery,
-  useUsersQuery,
-} from "@/hooks";
+import { useLeadSourcesQuery, useStagesQuery, useTaxServicesQuery, useUsersQuery } from "@/hooks";
 import type { LeadFormValues } from "@/lib/validations";
 import { useSessionStore } from "@/stores";
 
@@ -30,20 +25,14 @@ export function useLeadFormDefaults(unassignedLabel = "Unassigned (Orphan Queue)
     [leadStages],
   );
 
-  const defaultService = useMemo(
-    () => services.find((s) => s.active) ?? services[0],
-    [services],
-  );
+  const defaultService = useMemo(() => services.find((s) => s.active) ?? services[0], [services]);
 
   const defaultSourceCode = useMemo(
     () => sources.find((s) => s.active)?.code ?? sources[0]?.code ?? "WEBSITE",
     [sources],
   );
 
-  const activeExecs = useMemo(
-    () => users.filter((u) => u.active && u.role !== "CUSTOMER"),
-    [users],
-  );
+  const activeExecs = useMemo(() => users.filter((u) => u.active && u.role !== "CUSTOMER"), [users]);
 
   // Default ownership to the signed-in staff member so created leads stay in their own pipeline.
   const defaultOwnerId = useMemo(() => {

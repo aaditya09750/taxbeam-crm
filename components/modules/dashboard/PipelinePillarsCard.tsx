@@ -18,7 +18,10 @@ export function PipelinePillarsCard({ items, overdueFollowUps, totalLeads }: Pip
   const selectedItem = items.find((s) => s.stageId === selectedStageId) ?? null;
 
   const progressedCount = items
-    .filter((s) => /qualified|proposal|converted|won/i.test(s.stageName) || ["forest", "warning", "positive"].includes(s.tone))
+    .filter(
+      (s) =>
+        /qualified|proposal|converted|won/i.test(s.stageName) || ["forest", "warning", "positive"].includes(s.tone),
+    )
     .reduce((sum, s) => sum + s.count, 0);
 
   const lostCount = items

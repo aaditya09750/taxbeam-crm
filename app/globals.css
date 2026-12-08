@@ -143,8 +143,7 @@
   body.tb-scrolling,
   .tb-scrolling,
   .scrollbar-thin.tb-scrolling {
-    scrollbar-color:
-      rgb(122 130 108 / calc(0.45 * var(--tb-sb-alpha, 0)))
+    scrollbar-color: rgb(122 130 108 / calc(0.45 * var(--tb-sb-alpha, 0)))
       rgb(212 219 198 / calc(0.26 * var(--tb-sb-alpha, 0))) !important;
   }
 }

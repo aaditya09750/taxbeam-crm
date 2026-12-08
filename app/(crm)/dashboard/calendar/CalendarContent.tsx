@@ -3,28 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  useFollowUpsQuery,
-  useOperationsSuiteMutations,
-  useTasksQuery,
-} from "@/hooks";
-import {
-  cn,
-  formatIstDateTime,
-  getCalendarMonthGrid,
-  isSameCalendarDay,
-} from "@/lib";
+import { useFollowUpsQuery, useOperationsSuiteMutations, useTasksQuery } from "@/hooks";
+import { cn, formatIstDateTime, getCalendarMonthGrid, isSameCalendarDay } from "@/lib";
 import type { CalendarEventItem } from "@/types";
 import { ClickToCallButton, CreateTaskModal, ScheduleFollowUpModal } from "@/components/shared";
-import {
-  Button,
-  EmptyState,
-  Icon,
-  KpiCard,
-  ModuleSkeleton,
-  SegmentTabs,
-  StatusBadge,
-} from "@/components/ui";
+import { Button, EmptyState, Icon, KpiCard, ModuleSkeleton, SegmentTabs, StatusBadge } from "@/components/ui";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -170,7 +153,14 @@ export function CalendarContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <KpiCard label="Scheduled Today" value={todayCount} hint={selectedDayLabel} icon="calendar-clock" active accent="lime" />
+        <KpiCard
+          label="Scheduled Today"
+          value={todayCount}
+          hint={selectedDayLabel}
+          icon="calendar-clock"
+          active
+          accent="lime"
+        />
         <KpiCard
           label="Overdue Alerts"
           value={overdueCount}
@@ -178,7 +168,13 @@ export function CalendarContent() {
           icon="flame"
           accent={overdueCount > 0 ? "danger" : "neutral"}
         />
-        <KpiCard label="Total Agenda Items" value={events.length} hint="Active schedule" icon="check-circle" accent="positive" />
+        <KpiCard
+          label="Total Agenda Items"
+          value={events.length}
+          hint="Active schedule"
+          icon="check-circle"
+          accent="positive"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -288,10 +284,7 @@ export function CalendarContent() {
               </p>
             ) : (
               selectedDayEvents.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="rounded-2xl border border-line bg-surface-muted/45 p-3.5 space-y-2"
-                >
+                <div key={ev.id} className="rounded-2xl border border-line bg-surface-muted/45 p-3.5 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <StatusBadge

@@ -13,10 +13,7 @@ import { serializeCallLog, serializeLead } from "./serializers";
 
 export const callServerService = {
   async list(session: AuthenticatedSession): Promise<CallLog[]> {
-    const where =
-      session.role === "SUPER_ADMIN"
-        ? {}
-        : { OR: [{ executiveId: session.id }, { isOrphan: true }] };
+    const where = session.role === "SUPER_ADMIN" ? {} : { OR: [{ executiveId: session.id }, { isOrphan: true }] };
 
     const rows = await prisma.callLog.findMany({
       where,

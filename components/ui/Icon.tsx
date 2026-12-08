@@ -15,6 +15,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Circle,
   Clock,
   Copy,
@@ -108,6 +110,8 @@ const ICON_MAP = {
   "chevron-down": ChevronDown,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
+  "chevrons-left": ChevronsLeft,
+  "chevrons-right": ChevronsRight,
   "arrow-up-right": ArrowUpRight,
   "arrow-up": ArrowUp,
   "arrow-down": ArrowDown,
@@ -145,7 +149,5 @@ interface IconProps {
 export function Icon({ name, className, size = 18, strokeWidth = 1.75 }: IconProps) {
   const key = (name in ICON_MAP ? name : "circle") as IconName;
   const Component = ICON_MAP[key];
-  return (
-    <Component size={size} strokeWidth={strokeWidth} className={cn("shrink-0", className)} aria-hidden="true" />
-  );
+  return <Component size={size} strokeWidth={strokeWidth} className={cn("shrink-0", className)} aria-hidden="true" />;
 }

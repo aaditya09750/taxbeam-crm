@@ -244,21 +244,9 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
     prisma.leadSource.findMany({ where: { active: true }, orderBy: { createdAt: "asc" } }),
   ]);
 
-  const leadStageSlugs = [
-    "new-lead",
-    "contacted",
-    "qualified",
-    "proposal-sent",
-    "converted",
-    "closed-lost",
-  ] as const;
+  const leadStageSlugs = ["new-lead", "contacted", "qualified", "proposal-sent", "converted", "closed-lost"] as const;
 
-  const custStageSlugs = [
-    "onboarding-started",
-    "documents-collected",
-    "under-tax-review",
-    "completed",
-  ] as const;
+  const custStageSlugs = ["onboarding-started", "documents-collected", "under-tax-review", "completed"] as const;
 
   const execPool = [ctx.rahulUser, ctx.priyaUser, vikramUser, meeraUser];
   const temps = ["HOT", "WARM", "COLD"] as const;
@@ -280,7 +268,8 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
     const owner = execPool[i % execPool.length];
     const srv = services[i % Math.max(1, services.length)];
     const stageSlug = custStageSlugs[i % custStageSlugs.length];
-    const stageId = ctx.stageIdBySlug.get(`CUSTOMER:${stageSlug}`) ?? ctx.stageIdBySlug.get("CUSTOMER:onboarding-started")!;
+    const stageId =
+      ctx.stageIdBySlug.get(`CUSTOMER:${stageSlug}`) ?? ctx.stageIdBySlug.get("CUSTOMER:onboarding-started")!;
     const portalEnabled = i % 4 !== 1; // 11-12 enabled, 3-4 paused
     const email =
       i === 0
@@ -369,12 +358,11 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
             : `ABCDE${1200 + i}F`;
     const estimatedValueInr = i % 9 === 0 ? 0 : (srv?.defaultFeeInr ?? 25000) + (i % 5) * 5000;
     const notesSummary =
-      i % 7 === 0
-        ? ""
-        : `Looking for ${srv?.name ?? "Tax Compliance"} package for ${businessName} (${city}).`;
-    const linkedCustId = stageSlug === "converted" && seededCustomers[i % seededCustomers.length]
-      ? seededCustomers[i % seededCustomers.length].id
-      : null;
+      i % 7 === 0 ? "" : `Looking for ${srv?.name ?? "Tax Compliance"} package for ${businessName} (${city}).`;
+    const linkedCustId =
+      stageSlug === "converted" && seededCustomers[i % seededCustomers.length]
+        ? seededCustomers[i % seededCustomers.length].id
+        : null;
 
     const score = calculateLeadScore(
       {
@@ -402,7 +390,8 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
         serviceId: srv?.id ?? null,
         serviceCategory: srv?.name ?? "GST Registration & Filing",
         source: src?.code ?? "WEBSITE",
-        subSource: src?.code === "WHATSAPP" ? "WhatsApp GST Estimator" : src?.code === "PARTNER" ? "Mumbai CA Forum" : null,
+        subSource:
+          src?.code === "WHATSAPP" ? "WhatsApp GST Estimator" : src?.code === "PARTNER" ? "Mumbai CA Forum" : null,
         priority,
         temperature,
         leadScore: score,
@@ -578,7 +567,9 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
           : i < 32
             ? "IN_PROGRESS"
             : i < 42
-              ? (exec.id === vikramUser.id ? "COMPLETED" : "OVERDUE")
+              ? exec.id === vikramUser.id
+                ? "COMPLETED"
+                : "OVERDUE"
               : "COMPLETED";
       const priority = priorities[i % priorities.length];
       const isInternal = i >= 45;
@@ -742,9 +733,7 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
         recipientRole: isPortal ? "CUSTOMER" : "SALES_EXECUTIVE",
         recipientUserId: isPortal ? ctx.clientUser.id : exec.id,
         category: (["LEAD_ASSIGNED", "STAGE_CHANGE", "TASK_DUE", "FOLLOW_UP", "PORTAL_UPDATE"] as const)[i % 5],
-        title: isPortal
-          ? "Portal Compliance Milestone Posted"
-          : `CRM SLA Update #${i + 1}`,
+        title: isPortal ? "Portal Compliance Milestone Posted" : `CRM SLA Update #${i + 1}`,
         message: isPortal
           ? "Your tax engagement status was updated cleanly by your account executive."
           : `Lead ${seededLeads[i % seededLeads.length].leadCode} requires scheduled follow-up review.`,

@@ -3,13 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  useCallsQuery,
-  useFollowUpsQuery,
-  useLeadsQuery,
-  useTasksQuery,
-  useUsersQuery,
-} from "@/hooks";
+import { useCallsQuery, useFollowUpsQuery, useLeadsQuery, useTasksQuery, useUsersQuery } from "@/hooks";
 import { exportRowsToCsv, formatIstDateTime, isSameCalendarDay } from "@/lib";
 import {
   Button,
@@ -34,18 +28,20 @@ interface DailyExecutiveRow {
 }
 
 export function DailyReportsContent() {
-  const { data: calls = [], isLoading: callsLoading, isError: callsError, error: callsErrObj, refetch: refetchCalls } =
-    useCallsQuery();
+  const {
+    data: calls = [],
+    isLoading: callsLoading,
+    isError: callsError,
+    error: callsErrObj,
+    refetch: refetchCalls,
+  } = useCallsQuery();
   const { data: followUps = [], isLoading: fupsLoading } = useFollowUpsQuery();
   const { data: tasks = [], isLoading: tasksLoading } = useTasksQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
 
   const [selectedDateStr, setSelectedDateStr] = useState("");
-  const targetDate = useMemo(
-    () => (selectedDateStr ? new Date(selectedDateStr) : new Date()),
-    [selectedDateStr],
-  );
+  const targetDate = useMemo(() => (selectedDateStr ? new Date(selectedDateStr) : new Date()), [selectedDateStr]);
 
   const dayCalls = useMemo(
     () => calls.filter((c) => isSameCalendarDay(new Date(c.startedAt), targetDate)),
@@ -152,7 +148,8 @@ export function DailyReportsContent() {
           </div>
           <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Daily Activity Report</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
-            Day-level call output, follow-up adherence &amp; lead intake snapshot ({formatIstDateTime(targetDate.toISOString()).split(",")[0]}).
+            Day-level call output, follow-up adherence &amp; lead intake snapshot (
+            {formatIstDateTime(targetDate.toISOString()).split(",")[0]}).
           </p>
         </div>
 
@@ -212,10 +209,18 @@ export function DailyReportsContent() {
               <StatusBadge label={`${row.connectedCount} Connected`} tone="positive" dot={false} />
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted tabular-metrics">
-              <span>Calls Logged: <strong className="text-ink">{row.callsCount}</strong></span>
-              <span>Follow-Ups Due: <strong className="text-ink">{row.followUpsScheduled}</strong></span>
-              <span>Follow-Ups Done: <strong className="text-positive">{row.followUpsCompleted}</strong></span>
-              <span>Tasks Done: <strong className="text-forest">{row.tasksCompleted}</strong></span>
+              <span>
+                Calls Logged: <strong className="text-ink">{row.callsCount}</strong>
+              </span>
+              <span>
+                Follow-Ups Due: <strong className="text-ink">{row.followUpsScheduled}</strong>
+              </span>
+              <span>
+                Follow-Ups Done: <strong className="text-positive">{row.followUpsCompleted}</strong>
+              </span>
+              <span>
+                Tasks Done: <strong className="text-forest">{row.tasksCompleted}</strong>
+              </span>
             </div>
           </div>
         )}

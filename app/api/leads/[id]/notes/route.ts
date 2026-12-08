@@ -1,6 +1,14 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiError, assertLeadScopeAccess, errorJson, okJson, parseJsonBody, requireCrmStaff, requireSession } from "@/lib/server";
+import {
+  ApiError,
+  assertLeadScopeAccess,
+  errorJson,
+  okJson,
+  parseJsonBody,
+  requireCrmStaff,
+  requireSession,
+} from "@/lib/server";
 import { leadServerService } from "@/services/server";
 
 const noteSchema = z.object({

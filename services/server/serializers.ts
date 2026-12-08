@@ -208,9 +208,7 @@ export function serializeCallLog(row: PrismaCallLog): CallLog {
 export function serializeTask(row: PrismaTask): TaskItem {
   const now = Date.now();
   const computedStatus =
-    (row.status === "PENDING" || row.status === "IN_PROGRESS") && row.dueDate.getTime() < now
-      ? "OVERDUE"
-      : row.status;
+    (row.status === "PENDING" || row.status === "IN_PROGRESS") && row.dueDate.getTime() < now ? "OVERDUE" : row.status;
 
   return {
     id: row.id,
@@ -232,8 +230,7 @@ export function serializeTask(row: PrismaTask): TaskItem {
 
 export function serializeFollowUp(row: PrismaFollowUp): FollowUpItem {
   const now = Date.now();
-  const computedStatus =
-    row.status === "UPCOMING" && row.scheduledAt.getTime() < now ? "OVERDUE" : row.status;
+  const computedStatus = row.status === "UPCOMING" && row.scheduledAt.getTime() < now ? "OVERDUE" : row.status;
 
   return {
     id: row.id,

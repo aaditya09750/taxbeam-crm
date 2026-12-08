@@ -7,12 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { APP_ROUTES, ROLE_DEFAULT_PERMISSIONS, ROLE_LABELS } from "@/constants";
 import { useDebounce, useOperationsSuiteMutations, useUsersQuery } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
-import {
-  revokeUserSchema,
-  userFormSchema,
-  type RevokeUserValues,
-  type UserFormValues,
-} from "@/lib/validations";
+import { revokeUserSchema, userFormSchema, type RevokeUserValues, type UserFormValues } from "@/lib/validations";
 import type { ManagedUser, ModuleKey, UserRole } from "@/types";
 import {
   Button,
@@ -89,9 +84,7 @@ export function UsersContent() {
   };
 
   const handleToggleModule = (mod: ModuleKey) => {
-    setDraftPerms((prev) =>
-      prev.includes(mod) ? prev.filter((item) => item !== mod) : [...prev, mod],
-    );
+    setDraftPerms((prev) => (prev.includes(mod) ? prev.filter((item) => item !== mod) : [...prev, mod]));
   };
 
   const handleSavePermissions = async () => {

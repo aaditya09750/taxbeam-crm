@@ -64,7 +64,10 @@ export function parseOptionalInteger(digits: string): number | undefined {
  * Uppercases and keeps only alphanumeric characters for GSTIN / PAN fields (max 15 chars).
  */
 export function sanitizeGstinPanInput(raw: string, maxChars = 20): string {
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, maxChars);
+  return raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, maxChars);
 }
 
 /**

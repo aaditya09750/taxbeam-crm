@@ -90,7 +90,10 @@ export class RoleHttpClient {
     };
   }
 
-  async login(email: string, password: string): Promise<ApiResponse<{ id: string; role: string; email: string; name: string }>> {
+  async login(
+    email: string,
+    password: string,
+  ): Promise<ApiResponse<{ id: string; role: string; email: string; name: string }>> {
     return this.request("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),

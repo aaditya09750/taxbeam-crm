@@ -90,9 +90,7 @@ export const reportServerService = {
       prisma.followUp.findMany({ where: ownerScope }),
       prisma.callLog.findMany({ where: callScope, orderBy: { startedAt: "asc" } }),
       prisma.user.findMany({
-        where: isAdmin
-          ? { active: true, role: { in: ["SUPER_ADMIN", "SALES_EXECUTIVE"] } }
-          : { id: session.id },
+        where: isAdmin ? { active: true, role: { in: ["SUPER_ADMIN", "SALES_EXECUTIVE"] } } : { id: session.id },
         orderBy: [{ createdAt: "asc" }, { name: "asc" }],
       }),
     ]);
@@ -135,9 +133,7 @@ export const reportServerService = {
       const weeklyPulse = daySlots.map(({ key }) => {
         const dayCalls = execCalls.filter((c) => toLocalDateKey(c.startedAt) === key).length;
         const dayLeads = execLeads.filter((l) => toLocalDateKey(l.createdAt) === key).length;
-        const dayTasks = execTasksDone.filter(
-          (t) => t.completedAt && toLocalDateKey(t.completedAt) === key,
-        ).length;
+        const dayTasks = execTasksDone.filter((t) => t.completedAt && toLocalDateKey(t.completedAt) === key).length;
         return dayCalls + dayLeads + dayTasks;
       });
 

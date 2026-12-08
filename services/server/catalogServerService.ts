@@ -134,9 +134,7 @@ export const catalogServerService = {
     const row = await prisma.taxService.update({
       where: { id },
       data: {
-        ...(patch.categoryId !== undefined
-          ? { categoryId: assertValidObjectId(patch.categoryId, "Category") }
-          : {}),
+        ...(patch.categoryId !== undefined ? { categoryId: assertValidObjectId(patch.categoryId, "Category") } : {}),
         ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
         ...(patch.code !== undefined ? { code: normalizeCode(patch.code) } : {}),
         ...(patch.defaultFeeInr !== undefined ? { defaultFeeInr: Math.max(0, Math.round(patch.defaultFeeInr)) } : {}),
@@ -268,10 +266,7 @@ export const catalogServerService = {
     return rows.map(serializeSavedView);
   },
 
-  async saveView(
-    session: AuthenticatedSession,
-    input: Omit<SavedLeadView, "id">,
-  ): Promise<SavedLeadView> {
+  async saveView(session: AuthenticatedSession, input: Omit<SavedLeadView, "id">): Promise<SavedLeadView> {
     const row = await prisma.savedLeadView.create({
       data: {
         userId: session.id,

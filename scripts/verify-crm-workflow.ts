@@ -34,9 +34,7 @@ async function cleanupSyntheticTestRecords(ctx: TestContext): Promise<void> {
     ...(ctx.createdCallIds.length > 0
       ? [prisma.callLog.deleteMany({ where: { id: { in: ctx.createdCallIds } } })]
       : []),
-    ...(ctx.createdTaskIds.length > 0
-      ? [prisma.task.deleteMany({ where: { id: { in: ctx.createdTaskIds } } })]
-      : []),
+    ...(ctx.createdTaskIds.length > 0 ? [prisma.task.deleteMany({ where: { id: { in: ctx.createdTaskIds } } })] : []),
     ...(ctx.createdFollowUpIds.length > 0
       ? [prisma.followUp.deleteMany({ where: { id: { in: ctx.createdFollowUpIds } } })]
       : []),

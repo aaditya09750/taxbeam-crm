@@ -3,17 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES, CALLING_PROVIDER_LABELS } from "@/constants";
-import {
-  useCallingConnectionsQuery,
-  useLeadMutations,
-  useLeadSourcesQuery,
-  useLeadSubSourcesQuery,
-} from "@/hooks";
-import {
-  BrandingSettingsPanel,
-  CategoriesServicesPanel,
-  PipelineStagesPanel,
-} from "@/components/modules/settings";
+import { useCallingConnectionsQuery, useLeadMutations, useLeadSourcesQuery, useLeadSubSourcesQuery } from "@/hooks";
+import { BrandingSettingsPanel, CategoriesServicesPanel, PipelineStagesPanel } from "@/components/modules/settings";
 import { Button, Icon, SegmentTabs, StatusBadge, Switch } from "@/components/ui";
 
 export function SettingsContent() {
@@ -88,7 +79,8 @@ export function SettingsContent() {
             <div>
               <h2 className="text-base font-medium text-ink">Lead Sources &amp; Sub-Sources Configuration</h2>
               <p className="text-xs text-muted">
-                {sources.filter((s) => s.active).length} active source channel(s) and {subSources.length} sub-source tag(s) configured.
+                {sources.filter((s) => s.active).length} active source channel(s) and {subSources.length} sub-source
+                tag(s) configured.
               </p>
             </div>
             <Link href={APP_ROUTES.LEADS_SOURCES}>
@@ -109,7 +101,11 @@ export function SettingsContent() {
                       <span className="size-3 rounded-full shrink-0" style={{ backgroundColor: src.colorHex }} />
                       <p className="text-sm font-medium text-ink truncate">{src.name}</p>
                     </div>
-                    <StatusBadge label={src.active ? "Active" : "Paused"} tone={src.active ? "positive" : "neutral"} dot={false} />
+                    <StatusBadge
+                      label={src.active ? "Active" : "Paused"}
+                      tone={src.active ? "positive" : "neutral"}
+                      dot={false}
+                    />
                   </div>
                   <p className="text-[11px] font-mono text-muted">
                     {src.code} • {subs.length} sub-source(s)

@@ -1,15 +1,12 @@
-import {
-  ApiError,
-  prisma,
-  signSessionToken,
-  verifyPassword,
-  type AuthenticatedSession,
-} from "@/lib/server";
+import { ApiError, prisma, signSessionToken, verifyPassword, type AuthenticatedSession } from "@/lib/server";
 import type { AuthSessionUser, ModuleKey, UserRole } from "@/types";
 import { toInitials } from "./serializers";
 
 export const authServerService = {
-  async loginWithCredentials(emailRaw: string, passwordRaw: string): Promise<{
+  async loginWithCredentials(
+    emailRaw: string,
+    passwordRaw: string,
+  ): Promise<{
     token: string;
     user: AuthSessionUser;
   }> {

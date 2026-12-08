@@ -47,11 +47,7 @@ export const leadFormSchema = z.object({
     .max(60, "State cannot exceed 60 characters")
     .refine((v) => !v || !/^\d+$/.test(v), "State cannot be numbers only")
     .optional(),
-  gstOrPanRef: z
-    .string()
-    .trim()
-    .max(20, "GSTIN / PAN reference cannot exceed 20 characters")
-    .optional(),
+  gstOrPanRef: z.string().trim().max(20, "GSTIN / PAN reference cannot exceed 20 characters").optional(),
   tagsText: z.string().trim().max(200, "Tags cannot exceed 200 characters").optional(),
   expectedOnboardingDate: z
     .string()
@@ -62,11 +58,7 @@ export const leadFormSchema = z.object({
 });
 
 export const convertLeadSchema = z.object({
-  gstOrPanRef: z
-    .string()
-    .trim()
-    .max(20, "GSTIN / PAN reference cannot exceed 20 characters")
-    .optional(),
+  gstOrPanRef: z.string().trim().max(20, "GSTIN / PAN reference cannot exceed 20 characters").optional(),
   customerStageId: z.string().min(1, "Select initial customer stage"),
   portalEnabled: z.boolean(),
   temporaryPassword: z

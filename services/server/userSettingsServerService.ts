@@ -17,12 +17,7 @@ import type {
   PipelineStage,
   UserRole,
 } from "@/types";
-import {
-  serializeCallingConnection,
-  serializeNotification,
-  serializeStage,
-  serializeUser,
-} from "./serializers";
+import { serializeCallingConnection, serializeNotification, serializeStage, serializeUser } from "./serializers";
 
 export const userSettingsServerService = {
   async listUsers(session?: AuthenticatedSession): Promise<ManagedUser[]> {
@@ -94,11 +89,7 @@ export const userSettingsServerService = {
     return serializeUser(updated);
   },
 
-  async revokeUser(
-    session: AuthenticatedSession,
-    userIdRaw: string,
-    reason: string,
-  ): Promise<ManagedUser> {
+  async revokeUser(session: AuthenticatedSession, userIdRaw: string, reason: string): Promise<ManagedUser> {
     const id = assertValidObjectId(userIdRaw, "User");
     if (id === session.id) {
       throw new ApiError(400, "SELF_REVOKE_DENIED", "You cannot revoke your own active administrator account.");
@@ -326,11 +317,7 @@ export const userSettingsServerService = {
     const id = assertValidObjectId(idRaw, "Notification");
     const note = await prisma.notification.findUnique({ where: { id } });
     if (!note) return;
-    if (
-      session.role !== "SUPER_ADMIN" &&
-      note.recipientUserId &&
-      note.recipientUserId !== session.id
-    ) {
+    if (session.role !== "SUPER_ADMIN" && note.recipientUserId && note.recipientUserId !== session.id) {
       throw new ApiError(403, "FORBIDDEN", "Cannot modify another user's notification.");
     }
     await prisma.notification.update({ where: { id }, data: { read: true } });

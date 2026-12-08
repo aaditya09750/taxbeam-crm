@@ -19,8 +19,7 @@ export function DialerModal({ open, onClose }: DialerModalProps) {
   const { data: connections = [] } = useCallingConnectionsQuery();
   const { startCall } = useDialerStore();
 
-  const defaultProvider: CallingProvider =
-    connections.find((c) => c.connected)?.provider ?? "ZOOM_PHONE";
+  const defaultProvider: CallingProvider = connections.find((c) => c.connected)?.provider ?? "ZOOM_PHONE";
 
   const [provider, setProvider] = useState<CallingProvider>(defaultProvider);
   const [targetKey, setTargetKey] = useState("manual");
@@ -98,11 +97,7 @@ export function DialerModal({ open, onClose }: DialerModalProps) {
         </FormField>
 
         <FormField label="Select Contact or Custom Number">
-          <Select
-            value={targetKey}
-            onChange={setTargetKey}
-            options={directoryOptions}
-          />
+          <Select value={targetKey} onChange={setTargetKey} options={directoryOptions} />
         </FormField>
 
         {targetKey === "manual" && (

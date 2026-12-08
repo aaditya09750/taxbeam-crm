@@ -47,10 +47,7 @@ async function syncLeadNextFollowUpAt(entityType: EntityType, entityId: string):
   });
 }
 
-function assertFollowUpScope(
-  session: AuthenticatedSession,
-  followUp: { assignedToId: string },
-): void {
+function assertFollowUpScope(session: AuthenticatedSession, followUp: { assignedToId: string }): void {
   if (session.role === "SUPER_ADMIN") return;
   if (session.role !== "SALES_EXECUTIVE" || followUp.assignedToId !== session.id) {
     throw new ApiError(403, "FORBIDDEN", "You can only manage follow-ups assigned to you.");
@@ -151,11 +148,7 @@ export const taskFollowUpServerService = {
     return serializeTask(row);
   },
 
-  async updateTaskStatus(
-    session: AuthenticatedSession,
-    taskIdRaw: string,
-    status: TaskStatus,
-  ): Promise<TaskItem> {
+  async updateTaskStatus(session: AuthenticatedSession, taskIdRaw: string, status: TaskStatus): Promise<TaskItem> {
     const id = assertValidObjectId(taskIdRaw, "Task");
     const task = await prisma.task.findUnique({ where: { id } });
     if (!task) throw new ApiError(404, "NOT_FOUND", "Task not found.");

@@ -39,8 +39,7 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
     () => [...stages.filter((s) => s.scope === "LEAD")].sort((a, b) => a.order - b.order),
     [stages],
   );
-  const defaultStageId =
-    leadStages.find((s) => s.isDefault || s.slug === "new-lead")?.id ?? leadStages[0]?.id ?? "";
+  const defaultStageId = leadStages.find((s) => s.isDefault || s.slug === "new-lead")?.id ?? leadStages[0]?.id ?? "";
 
   const previewValidation = useMemo(() => {
     const sourceLookup = new Map<string, string>();
@@ -222,7 +221,8 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
               <strong className="text-positive tabular-metrics">{previewValidation.validRows.length} valid</strong>
               {previewValidation.rowErrors.length > 0 && (
                 <span className="text-danger font-medium tabular-metrics">
-                  {" "}• {previewValidation.rowErrors.length} skipped
+                  {" "}
+                  • {previewValidation.rowErrors.length} skipped
                 </span>
               )}
             </p>
@@ -256,9 +256,7 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
               disabled={importLeads.isPending || previewValidation.validRows.length === 0}
               onClick={() => void handleImport()}
             >
-              {importLeads.isPending
-                ? "Importing..."
-                : `Import ${previewValidation.validRows.length} Valid Lead(s)`}
+              {importLeads.isPending ? "Importing..." : `Import ${previewValidation.validRows.length} Valid Lead(s)`}
             </Button>
           </div>
         </div>

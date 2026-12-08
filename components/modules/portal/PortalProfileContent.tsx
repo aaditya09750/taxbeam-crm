@@ -45,9 +45,7 @@ export function PortalProfileContent() {
       <EmptyState
         title="Profile Unavailable"
         description={
-          error instanceof Error
-            ? error.message
-            : "Your Customer Portal status is currently paused or unlinked."
+          error instanceof Error ? error.message : "Your Customer Portal status is currently paused or unlinked."
         }
         icon="info"
         action={
@@ -106,11 +104,7 @@ export function PortalProfileContent() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Primary Authorized Contact" required error={errors.fullName?.message}>
-              <Input
-                maxLength={80}
-                hasError={Boolean(errors.fullName)}
-                {...register("fullName")}
-              />
+              <Input maxLength={80} hasError={Boolean(errors.fullName)} {...register("fullName")} />
             </FormField>
 
             <FormField label="Registered Phone Number" required error={errors.phone?.message}>

@@ -48,9 +48,7 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
 
   if (isLoading) {
     return (
-      <div className="rounded-[24px] border border-line bg-surface p-8 text-sm text-muted">
-        Loading lead profile...
-      </div>
+      <div className="rounded-[24px] border border-line bg-surface p-8 text-sm text-muted">Loading lead profile...</div>
     );
   }
 
@@ -148,7 +146,12 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <ClickToCallButton entityType="LEAD" entityId={lead.id} entityName={lead.fullName} phoneNumber={lead.phone} />
+            <ClickToCallButton
+              entityType="LEAD"
+              entityId={lead.id}
+              entityName={lead.fullName}
+              phoneNumber={lead.phone}
+            />
             <Button variant="outline" size="sm" onClick={() => setFollowUpOpen(true)}>
               <Icon name="calendar-clock" size={14} />
               <span>Follow-Up</span>
@@ -184,9 +187,7 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
             <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted">Lead Owner</p>
             <Select
               value={lead.assignedToId ?? ""}
-              onChange={(ownerId) =>
-                bulkAssignLeads.mutate({ leadIds: [lead.id], ownerId: ownerId || null })
-              }
+              onChange={(ownerId) => bulkAssignLeads.mutate({ leadIds: [lead.id], ownerId: ownerId || null })}
               options={execOptions}
             />
           </div>
@@ -275,12 +276,19 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
       {tab === "calls" && (
         <div className="space-y-2.5">
           {leadCalls.length === 0 ? (
-            <EmptyState title="No calls logged" description="Use Click-to-Call above to log the first call." icon="phone-call" />
+            <EmptyState
+              title="No calls logged"
+              description="Use Click-to-Call above to log the first call."
+              icon="phone-call"
+            />
           ) : (
             leadCalls.map((call) => (
               <div key={call.id} className="rounded-[20px] border border-line bg-surface p-4 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <StatusBadge label={`${call.provider} • ${call.status}`} tone={call.status === "COMPLETED" ? "positive" : "danger"} />
+                  <StatusBadge
+                    label={`${call.provider} • ${call.status}`}
+                    tone={call.status === "COMPLETED" ? "positive" : "danger"}
+                  />
                   <span className="text-xs text-muted tabular-metrics">
                     {formatDuration(call.durationSeconds)} • {formatIstDateTime(call.startedAt)}
                   </span>
@@ -295,17 +303,27 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
       {tab === "followups" && (
         <div className="space-y-2.5">
           {leadFollowUps.length === 0 ? (
-            <EmptyState title="No follow-ups scheduled" description="Schedule the next callback date." icon="calendar-clock" />
+            <EmptyState
+              title="No follow-ups scheduled"
+              description="Schedule the next callback date."
+              icon="calendar-clock"
+            />
           ) : (
             leadFollowUps.map((fup) => (
-              <div key={fup.id} className="rounded-[20px] border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-2">
+              <div
+                key={fup.id}
+                className="rounded-[20px] border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-2"
+              >
                 <div>
                   <p className="text-sm font-medium text-ink">{fup.remarks}</p>
                   <p className="text-xs text-muted tabular-metrics">
                     {fup.channelHint} • {formatIstDateTime(fup.scheduledAt)}
                   </p>
                 </div>
-                <StatusBadge label={fup.status} tone={fup.status === "OVERDUE" ? "danger" : fup.status === "COMPLETED" ? "positive" : "lime"} />
+                <StatusBadge
+                  label={fup.status}
+                  tone={fup.status === "OVERDUE" ? "danger" : fup.status === "COMPLETED" ? "positive" : "lime"}
+                />
               </div>
             ))
           )}
@@ -315,17 +333,27 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
       {tab === "tasks" && (
         <div className="space-y-2.5">
           {leadTasks.length === 0 ? (
-            <EmptyState title="No tasks assigned" description="Assign a checklist task for this client." icon="check-square" />
+            <EmptyState
+              title="No tasks assigned"
+              description="Assign a checklist task for this client."
+              icon="check-square"
+            />
           ) : (
             leadTasks.map((t) => (
-              <div key={t.id} className="rounded-[20px] border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-2">
+              <div
+                key={t.id}
+                className="rounded-[20px] border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-2"
+              >
                 <div>
                   <p className="text-sm font-medium text-ink">{t.title}</p>
                   <p className="text-xs text-muted tabular-metrics">
                     {t.assignedToName} • Due {formatIstDateTime(t.dueDate)}
                   </p>
                 </div>
-                <StatusBadge label={t.status} tone={t.status === "COMPLETED" ? "positive" : t.status === "OVERDUE" ? "danger" : "warning"} />
+                <StatusBadge
+                  label={t.status}
+                  tone={t.status === "COMPLETED" ? "positive" : t.status === "OVERDUE" ? "danger" : "warning"}
+                />
               </div>
             ))
           )}
@@ -366,7 +394,10 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
             </form>
             <div className="space-y-2">
               {attachments.map((att) => (
-                <div key={att.id} className="flex items-center justify-between rounded-[14px] border border-line bg-canvas/60 p-3 text-xs">
+                <div
+                  key={att.id}
+                  className="flex items-center justify-between rounded-[14px] border border-line bg-canvas/60 p-3 text-xs"
+                >
                   <span className="flex items-center gap-2 font-medium text-ink truncate">
                     <Icon name="file-text" size={14} className="text-forest" />
                     <span className="truncate">{att.name}</span>

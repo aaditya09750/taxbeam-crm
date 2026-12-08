@@ -56,7 +56,13 @@ export const callService = {
 
   async convertOrphanToLead(
     callId: string,
-    input: { fullName: string; businessName: string; email: string; serviceCategory: string; assignedToId: string | null },
+    input: {
+      fullName: string;
+      businessName: string;
+      email: string;
+      serviceCategory: string;
+      assignedToId: string | null;
+    },
     actorName = "Super Admin",
   ): Promise<Lead> {
     if (isApiDataMode) {
@@ -71,7 +77,7 @@ export const callService = {
 
     const leads = readStorageJson<Lead[]>(TB_STORAGE_KEYS.LEADS, MOCK_LEADS);
     const users = readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
-    const owner = input.assignedToId ? users.find((u) => u.id === input.assignedToId) ?? null : null;
+    const owner = input.assignedToId ? (users.find((u) => u.id === input.assignedToId) ?? null) : null;
     const now = new Date().toISOString();
 
     const newLead: Lead = {

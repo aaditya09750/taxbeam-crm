@@ -1,12 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  useCustomersQuery,
-  useDebounce,
-  useOperationsSuiteMutations,
-  useStagesQuery,
-} from "@/hooks";
+import { useCustomersQuery, useDebounce, useOperationsSuiteMutations, useStagesQuery } from "@/hooks";
 import type { Customer } from "@/types";
 import { ClickToCallButton } from "@/components/shared";
 import { CustomerDetailDrawer } from "@/components/modules/customers";
@@ -33,10 +28,7 @@ export function CustomersContent() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   const debounced = useDebounce(search, 250);
-  const stageNames = useMemo(
-    () => Object.fromEntries(stages.map((s) => [s.id, s.name])),
-    [stages],
-  );
+  const stageNames = useMemo(() => Object.fromEntries(stages.map((s) => [s.id, s.name])), [stages]);
 
   const completedStageId = useMemo(
     () => stages.find((s) => s.scope === "CUSTOMER" && (s.isTerminalWon || s.slug === "completed"))?.id ?? "",
@@ -57,7 +49,7 @@ export function CustomersContent() {
   }, [customers, debounced, statusFilter, completedStageId]);
 
   const activeCustomer = useMemo(
-    () => (selectedCustomer ? customers.find((c) => c.id === selectedCustomer.id) ?? selectedCustomer : null),
+    () => (selectedCustomer ? (customers.find((c) => c.id === selectedCustomer.id) ?? selectedCustomer) : null),
     [customers, selectedCustomer],
   );
 
@@ -94,10 +86,7 @@ export function CustomersContent() {
       header: "Portal Access",
       render: (row) => (
         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <Switch
-            checked={row.portalEnabled}
-            onChange={() => toggleCustomerPortal.mutate(row.id)}
-          />
+          <Switch checked={row.portalEnabled} onChange={() => toggleCustomerPortal.mutate(row.id)} />
           <StatusBadge
             label={row.portalEnabled ? "Active" : "Paused"}
             tone={row.portalEnabled ? "positive" : "neutral"}
@@ -225,7 +214,10 @@ export function CustomersContent() {
               </div>
               <StatusBadge label={stageNames[row.customerStageId] ?? "Onboarding"} tone="forest" />
             </div>
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-line/60" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="flex items-center justify-between gap-2 pt-2 border-t border-line/60"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Switch checked={row.portalEnabled} onChange={() => toggleCustomerPortal.mutate(row.id)} />
               <div className="flex items-center gap-1.5">
                 <Button variant="outline" size="sm" onClick={() => setSelectedCustomer(row)}>
@@ -244,10 +236,7 @@ export function CustomersContent() {
         )}
       />
 
-      <CustomerDetailDrawer
-        customer={activeCustomer}
-        onClose={() => setSelectedCustomer(null)}
-      />
+      <CustomerDetailDrawer customer={activeCustomer} onClose={() => setSelectedCustomer(null)} />
     </div>
   );
 }

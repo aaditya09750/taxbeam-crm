@@ -32,10 +32,7 @@ export function CreateTaskModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [linkedRef, setLinkedRef] = useState<string>("");
 
-  const activeStaff = useMemo(
-    () => users.filter((u) => u.active && u.role !== "CUSTOMER"),
-    [users],
-  );
+  const activeStaff = useMemo(() => users.filter((u) => u.active && u.role !== "CUSTOMER"), [users]);
 
   const defaultOwnerId = useMemo(() => {
     if (user && user.role !== "CUSTOMER") {

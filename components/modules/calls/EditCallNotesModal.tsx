@@ -38,11 +38,7 @@ export function EditCallNotesModal({ call, onClose }: EditCallNotesModalProps) {
     >
       <form onSubmit={handleSave} className="space-y-4">
         <FormField label="Call Outcome" required>
-          <Select
-            value={outcome}
-            onChange={(val) => setOutcome(val as CallOutcome)}
-            options={CALL_OUTCOME_OPTIONS}
-          />
+          <Select value={outcome} onChange={(val) => setOutcome(val as CallOutcome)} options={CALL_OUTCOME_OPTIONS} />
         </FormField>
 
         <FormField label="Call Summary & Next Action" required>

@@ -3,12 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  useDebounce,
-  useOperationsSuiteMutations,
-  useTasksQuery,
-  useUsersQuery,
-} from "@/hooks";
+import { useDebounce, useOperationsSuiteMutations, useTasksQuery, useUsersQuery } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
 import type { TaskItem, TaskStatus } from "@/types";
 import { CreateTaskModal } from "@/components/shared";
@@ -61,9 +56,7 @@ export function TasksContent() {
       if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
       if (ownerFilter !== "all" && t.assignedToId !== ownerFilter) return false;
       if (!q) return true;
-      return `${t.title} ${t.description} ${t.entityName ?? ""} ${t.assignedToName}`
-        .toLowerCase()
-        .includes(q);
+      return `${t.title} ${t.description} ${t.entityName ?? ""} ${t.assignedToName}`.toLowerCase().includes(q);
     });
   }, [tasks, debounced, statusTab, priorityFilter, ownerFilter]);
 
@@ -89,7 +82,7 @@ export function TasksContent() {
                 {row.entityName ?? "View Lead"}
               </Link>
             ) : (
-              row.entityName ?? "Internal Compliance Task"
+              (row.entityName ?? "Internal Compliance Task")
             )}
           </p>
         </div>
@@ -144,12 +137,7 @@ export function TasksContent() {
               <Icon name="check" size={14} />
             </Button>
           )}
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => deleteTask.mutate(row.id)}
-            title="Delete task"
-          >
+          <Button variant="danger" size="sm" onClick={() => deleteTask.mutate(row.id)} title="Delete task">
             <Icon name="trash" size={14} />
           </Button>
         </div>
@@ -273,9 +261,7 @@ export function TasksContent() {
               onChange={setOwnerFilter}
               options={[
                 { value: "all", label: "All Assignees" },
-                ...users
-                  .filter((u) => u.active && u.role !== "CUSTOMER")
-                  .map((u) => ({ value: u.id, label: u.name })),
+                ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
               ]}
             />
           </>
@@ -287,29 +273,26 @@ export function TasksContent() {
           {BOARD_STATUSES.map((col) => {
             const colTasks = filtered.filter((t) => t.status === col.status);
             if (isLoading && tasks.length === 0) {
-    return <ModuleSkeleton />;
-  }
+              return <ModuleSkeleton />;
+            }
 
-  if (isError && tasks.length === 0) {
-    return (
-      <EmptyState
-        title="Unable to load tasks"
-        description={error instanceof Error ? error.message : "Verify your session and retry."}
-        icon="info"
-        action={
-          <Button variant="lime" onClick={() => refetch()}>
-            Retry
-          </Button>
-        }
-      />
-    );
-  }
+            if (isError && tasks.length === 0) {
+              return (
+                <EmptyState
+                  title="Unable to load tasks"
+                  description={error instanceof Error ? error.message : "Verify your session and retry."}
+                  icon="info"
+                  action={
+                    <Button variant="lime" onClick={() => refetch()}>
+                      Retry
+                    </Button>
+                  }
+                />
+              );
+            }
 
-  return (
-              <div
-                key={col.status}
-                className="rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5"
-              >
+            return (
+              <div key={col.status} className="rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className={cn("size-2.5 rounded-full border border-forest/20", col.dot)} />
@@ -333,7 +316,11 @@ export function TasksContent() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-medium text-ink">{task.title}</p>
-                          <StatusBadge label={task.priority} tone={task.priority === "HIGH" ? "danger" : "neutral"} dot={false} />
+                          <StatusBadge
+                            label={task.priority}
+                            tone={task.priority === "HIGH" ? "danger" : "neutral"}
+                            dot={false}
+                          />
                         </div>
                         <p className="text-xs text-muted line-clamp-2">{task.description}</p>
                         <div className="flex items-center justify-between text-[11px] text-muted tabular-metrics">

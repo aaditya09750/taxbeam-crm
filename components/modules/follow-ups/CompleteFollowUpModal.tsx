@@ -6,14 +6,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useOperationsSuiteMutations } from "@/hooks";
 import { completeFollowUpSchema, type CompleteFollowUpValues } from "@/lib/validations";
 import type { FollowUpItem } from "@/types";
-import {
-  Button,
-  DateTimePicker,
-  FormField,
-  Modal,
-  Switch,
-  Textarea,
-} from "@/components/ui";
+import { Button, DateTimePicker, FormField, Modal, Switch, Textarea } from "@/components/ui";
 
 interface CompleteFollowUpModalProps {
   followUp: FollowUpItem | null;
@@ -66,9 +59,7 @@ export function CompleteFollowUpModal({ followUp, onClose }: CompleteFollowUpMod
         followUpId: followUp.id,
         outcomeNote: values.outcomeNote.trim(),
         nextScheduledAt:
-          values.chainNext && values.nextScheduledAt
-            ? new Date(values.nextScheduledAt).toISOString()
-            : undefined,
+          values.chainNext && values.nextScheduledAt ? new Date(values.nextScheduledAt).toISOString() : undefined,
         nextRemarks: values.chainNext ? values.nextRemarks?.trim() : undefined,
       });
       reset();

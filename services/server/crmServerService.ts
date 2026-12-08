@@ -32,7 +32,8 @@ export const crmServerService = {
           callsToday: callCount,
           totalCalls: callCount,
           connectedCallRate: 0,
-          conversionRate: leadCount + customerCount > 0 ? Math.round((customerCount / (leadCount + customerCount)) * 100) : 0,
+          conversionRate:
+            leadCount + customerCount > 0 ? Math.round((customerCount / (leadCount + customerCount)) * 100) : 0,
           pipelineHealthScore: 72,
           pipelineValueInr: 0,
           stageDistribution: stageList.map((stage) => ({

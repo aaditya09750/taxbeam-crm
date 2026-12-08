@@ -78,19 +78,16 @@ export async function runCallsTasksFollowUpsScenario(
     assert(orphanRes.data && orphanRes.data.isOrphan, "Orphan call flag expected true");
     ctx.createdCallIds.push(orphanRes.data.id);
 
-    const convertRes = await clients.admin.request<Lead>(
-      `/api/calls/${orphanRes.data.id}/convert-orphan`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          fullName: `${ctx.runTag} Converted Caller`,
-          businessName: `${ctx.runTag} Caller Works`,
-          email: `${ctx.runTag.toLowerCase()}.caller@taxbeam-test.in`,
-          serviceCategory: catalog.service.name,
-          assignedToId: clients.rahulUser.id,
-        }),
-      },
-    );
+    const convertRes = await clients.admin.request<Lead>(`/api/calls/${orphanRes.data.id}/convert-orphan`, {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: `${ctx.runTag} Converted Caller`,
+        businessName: `${ctx.runTag} Caller Works`,
+        email: `${ctx.runTag.toLowerCase()}.caller@taxbeam-test.in`,
+        serviceCategory: catalog.service.name,
+        assignedToId: clients.rahulUser.id,
+      }),
+    });
     assertEqual(convertRes.status, 201, "Orphan call conversion failed");
     assert(convertRes.data, "Converted orphan lead missing");
     ctx.createdLeadIds.push(convertRes.data.id);
@@ -169,13 +166,10 @@ export async function runCallsTasksFollowUpsScenario(
     });
     assertEqual(priyaComplete.status, 403, "Priya must be blocked (403) from completing Rahul's follow-up");
 
-    const resched = await clients.rahul.request<FollowUpItem>(
-      `/api/follow-ups/${fupRes.data.id}/reschedule`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ nextScheduledAt: slot2 }),
-      },
-    );
+    const resched = await clients.rahul.request<FollowUpItem>(`/api/follow-ups/${fupRes.data.id}/reschedule`, {
+      method: "PATCH",
+      body: JSON.stringify({ nextScheduledAt: slot2 }),
+    });
     assertEqual(resched.status, 200, "Follow-up reschedule failed");
 
     const completeChained = await clients.rahul.request(`/api/follow-ups/${fupRes.data.id}/complete`, {
@@ -253,7 +247,10 @@ export async function runCallsTasksFollowUpsScenario(
     assertEqual(delRes.status, 200, "DELETE /api/follow-ups/[id] must succeed (200)");
 
     const leadAfterDel = await prisma.lead.findUnique({ where: { id: leads.rahulLead.id } });
-    assert(leadAfterDel?.nextFollowUpAt, "Lead nextFollowUpAt must remain synced to remaining chained slot after delete");
+    assert(
+      leadAfterDel?.nextFollowUpAt,
+      "Lead nextFollowUpAt must remain synced to remaining chained slot after delete",
+    );
   });
 
   await suite.runStep("04.5 Overdue SLA cron (/api/cron/reminders) marks overdue & deduplicates alerts", async () => {

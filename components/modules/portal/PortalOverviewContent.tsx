@@ -40,16 +40,10 @@ export function PortalOverviewContent() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-lime px-3 py-1 text-xs font-medium text-ink">
-                {portal.customerCode}
-              </span>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/85">
-                Verified Client Portal
-              </span>
+              <span className="rounded-full bg-lime px-3 py-1 text-xs font-medium text-ink">{portal.customerCode}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/85">Verified Client Portal</span>
             </div>
-            <h1 className="mt-3 text-xl sm:text-2xl font-medium tracking-tight">
-              Welcome back, {portal.fullName}
-            </h1>
+            <h1 className="mt-3 text-xl sm:text-2xl font-medium tracking-tight">Welcome back, {portal.fullName}</h1>
             <p className="mt-1 text-xs sm:text-sm text-white/75">
               {portal.businessName} • {portal.serviceCategory}
             </p>

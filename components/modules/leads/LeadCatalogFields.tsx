@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Controller,
-  type Control,
-  type FieldErrors,
-  type UseFormSetValue,
-  type UseFormWatch,
-} from "react-hook-form";
+import { Controller, type Control, type FieldErrors, type UseFormSetValue, type UseFormWatch } from "react-hook-form";
 import {
   useCatalogMutations,
   useLeadMutations,
@@ -61,10 +55,7 @@ export function LeadCatalogFields({ control, watch, setValue, errors }: LeadCata
   const selectedCategoryId = watch("categoryId");
   const selectedSourceCode = watch("source");
 
-  const activeCategories = useMemo(
-    () => categories.filter((c) => c.active),
-    [categories],
-  );
+  const activeCategories = useMemo(() => categories.filter((c) => c.active), [categories]);
 
   const activeServices = useMemo(() => {
     const base = services.filter((s) => s.active);
@@ -73,10 +64,7 @@ export function LeadCatalogFields({ control, watch, setValue, errors }: LeadCata
     return filtered.length > 0 ? filtered : base;
   }, [services, selectedCategoryId]);
 
-  const activeSources = useMemo(
-    () => sources.filter((s) => s.active),
-    [sources],
-  );
+  const activeSources = useMemo(() => sources.filter((s) => s.active), [sources]);
 
   const activeSubSources = useMemo(
     () => subSources.filter((s) => s.active && s.sourceCode === selectedSourceCode),
@@ -132,9 +120,7 @@ export function LeadCatalogFields({ control, watch, setValue, errors }: LeadCata
     }
 
     const cleanName = parsed.data.name;
-    const generatedCode = (parsed.data.code || cleanName)
-      .toUpperCase()
-      .replace(/[^A-Z0-9_]+/g, "_");
+    const generatedCode = (parsed.data.code || cleanName).toUpperCase().replace(/[^A-Z0-9_]+/g, "_");
 
     setQuickSaving(true);
     try {

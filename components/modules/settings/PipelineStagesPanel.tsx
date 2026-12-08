@@ -3,16 +3,7 @@
 import { useState } from "react";
 import { useLeadMutations, useOperationsSuiteMutations, useStagesQuery } from "@/hooks";
 import type { PipelineStage } from "@/types";
-import {
-  Button,
-  FormField,
-  Icon,
-  Input,
-  Modal,
-  Select,
-  StatusBadge,
-  Switch,
-} from "@/components/ui";
+import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch } from "@/components/ui";
 
 const TONE_OPTIONS: Array<{ value: PipelineStage["colorTone"]; label: string }> = [
   { value: "lime", label: "Lime (Primary)" },
@@ -131,7 +122,12 @@ export function PipelineStagesPanel() {
                 <Icon name="pencil" size={14} />
               </Button>
               {!st.isDefault && !st.isTerminalWon && !st.isTerminalLost && (
-                <Button variant="danger" size="sm" onClick={() => deleteStage.mutate(st.id)} title="Delete custom stage">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => deleteStage.mutate(st.id)}
+                  title="Delete custom stage"
+                >
                   <Icon name="trash" size={14} />
                 </Button>
               )}

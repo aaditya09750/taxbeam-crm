@@ -26,7 +26,11 @@ const emptySubscribe = () => () => {};
 export function Modal({ open, onClose, title, subtitle, size = "md", children }: ModalProps) {
   useBodyScrollLock(open);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!open) return;

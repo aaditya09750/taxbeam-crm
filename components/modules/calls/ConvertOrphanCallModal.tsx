@@ -62,9 +62,7 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
         callId: call.id,
         fullName: cleanName,
         businessName: businessName.trim() || `${cleanName} Enterprises`,
-        email:
-          cleanEmail ||
-          `contact.${call.phoneNumber.replace(/\D/g, "").slice(-6) || "client"}@taxbeam.client`,
+        email: cleanEmail || `contact.${call.phoneNumber.replace(/\D/g, "").slice(-6) || "client"}@taxbeam.client`,
         serviceCategory: serviceCategory || activeServices[0]?.name || "GST Registration & Filing",
         assignedToId: assignedToId || null,
       });

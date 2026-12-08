@@ -10,14 +10,7 @@ const createCallSchema = z.object({
   entityName: z.string().trim().min(1),
   phoneNumber: z.string().trim().min(6),
   status: z.enum(["INITIATED", "RINGING", "CONNECTED", "COMPLETED", "MISSED", "FAILED"]),
-  outcome: z.enum([
-    "INTERESTED",
-    "CALLBACK_REQUESTED",
-    "DOCUMENTS_PENDING",
-    "NO_ANSWER",
-    "NOT_INTERESTED",
-    "RESOLVED",
-  ]),
+  outcome: z.enum(["INTERESTED", "CALLBACK_REQUESTED", "DOCUMENTS_PENDING", "NO_ANSWER", "NOT_INTERESTED", "RESOLVED"]),
   durationSeconds: z.number().nonnegative(),
   notes: z.string().max(1000),
 });

@@ -33,10 +33,7 @@ export function ScheduleFollowUpModal({
   const { createFollowUp } = useLeadMutations();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const activeStaff = useMemo(
-    () => users.filter((u) => u.active && u.role !== "CUSTOMER"),
-    [users],
-  );
+  const activeStaff = useMemo(() => users.filter((u) => u.active && u.role !== "CUSTOMER"), [users]);
 
   const defaultOwnerId = useMemo(() => {
     if (user && user.role !== "CUSTOMER") {
@@ -77,7 +74,7 @@ export function ScheduleFollowUpModal({
     return items;
   }, [leads, customers]);
 
-  const initialKey = entityType && entityId ? `${entityType}:${entityId}` : selectableTargets[0]?.key ?? "";
+  const initialKey = entityType && entityId ? `${entityType}:${entityId}` : (selectableTargets[0]?.key ?? "");
   const [selectedKey, setSelectedKey] = useState(initialKey);
 
   const {
@@ -114,11 +111,8 @@ export function ScheduleFollowUpModal({
 
     setSubmitError(null);
     clearErrors();
-    const defaultTarget =
-      entityType && entityId ? null : selectableTargets[0];
-    setSelectedKey(
-      entityType && entityId ? `${entityType}:${entityId}` : defaultTarget?.key ?? "",
-    );
+    const defaultTarget = entityType && entityId ? null : selectableTargets[0];
+    setSelectedKey(entityType && entityId ? `${entityType}:${entityId}` : (defaultTarget?.key ?? ""));
 
     reset({
       entityType: entityType ?? defaultTarget?.entityType ?? "LEAD",

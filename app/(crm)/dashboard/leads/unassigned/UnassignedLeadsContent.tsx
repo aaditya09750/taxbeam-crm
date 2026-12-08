@@ -44,23 +44,14 @@ export function UnassignedLeadsContent() {
 
   const debounced = useDebounce(search, 250);
 
-  const activeExecs = useMemo(
-    () => users.filter((u) => u.active && u.role !== "CUSTOMER"),
-    [users],
-  );
+  const activeExecs = useMemo(() => users.filter((u) => u.active && u.role !== "CUSTOMER"), [users]);
 
   const execOptions = useMemo(
-    () => [
-      { value: "", label: "Assign executive..." },
-      ...activeExecs.map((u) => ({ value: u.id, label: u.name })),
-    ],
+    () => [{ value: "", label: "Assign executive..." }, ...activeExecs.map((u) => ({ value: u.id, label: u.name }))],
     [activeExecs],
   );
 
-  const stageNames = useMemo(
-    () => Object.fromEntries(stages.map((s) => [s.id, s.name])),
-    [stages],
-  );
+  const stageNames = useMemo(() => Object.fromEntries(stages.map((s) => [s.id, s.name])), [stages]);
 
   const unassignedLeads = useMemo(() => {
     const q = debounced.trim().toLowerCase();
@@ -334,7 +325,11 @@ export function UnassignedLeadsContent() {
                 </Link>
                 <p className="text-xs text-muted truncate">{row.businessName}</p>
               </div>
-              <StatusBadge label={row.temperature} tone={row.temperature === "HOT" ? "danger" : "warning"} dot={false} />
+              <StatusBadge
+                label={row.temperature}
+                tone={row.temperature === "HOT" ? "danger" : "warning"}
+                dot={false}
+              />
             </div>
             <Select
               options={execOptions}
@@ -345,11 +340,7 @@ export function UnassignedLeadsContent() {
         )}
       />
 
-      <LeadFormModal
-        open={Boolean(editingLead)}
-        editingLead={editingLead}
-        onClose={() => setEditingLead(null)}
-      />
+      <LeadFormModal open={Boolean(editingLead)} editingLead={editingLead} onClose={() => setEditingLead(null)} />
 
       <BulkReassignModal
         open={bulkOpen}

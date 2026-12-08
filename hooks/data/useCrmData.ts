@@ -3,13 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib";
 import type { LeadFormValues } from "@/lib/validations";
-import {
-  callService,
-  crmClientService,
-  leadService,
-  taskFollowUpService,
-  userSettingsService,
-} from "@/services";
+import { callService, crmClientService, leadService, taskFollowUpService, userSettingsService } from "@/services";
 import type { CallLog, CallingProvider, FollowUpItem, PipelineStage, TaskItem } from "@/types";
 
 export function useDashboardQuery() {

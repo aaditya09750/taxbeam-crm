@@ -266,11 +266,7 @@ export function LeadCoreFields({
         />
       </FormField>
 
-      <FormField
-        label={notesLabel}
-        error={errors.notesSummary?.message}
-        hint={`${notesValue.length}/500 characters`}
-      >
+      <FormField label={notesLabel} error={errors.notesSummary?.message} hint={`${notesValue.length}/500 characters`}>
         <Textarea
           maxLength={500}
           placeholder={notesPlaceholder}

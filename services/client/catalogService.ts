@@ -4,7 +4,10 @@ import type { ServiceCategoryFormValues, TaxServiceFormValues } from "@/lib/vali
 import type { ServiceCategoryConfig, TaxServiceConfig } from "@/types";
 
 function normalizeCode(raw: string): string {
-  return raw.trim().toUpperCase().replace(/[^A-Z0-9_]+/g, "_");
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_]+/g, "_");
 }
 
 export const catalogService = {
@@ -12,10 +15,7 @@ export const catalogService = {
     if (isApiDataMode) {
       return apiRequest<ServiceCategoryConfig[]>("/api/catalog/categories");
     }
-    const list = readStorageJson<ServiceCategoryConfig[]>(
-      TB_STORAGE_KEYS.SERVICE_CATEGORIES,
-      MOCK_SERVICE_CATEGORIES,
-    );
+    const list = readStorageJson<ServiceCategoryConfig[]>(TB_STORAGE_KEYS.SERVICE_CATEGORIES, MOCK_SERVICE_CATEGORIES);
     return [...list].sort((a, b) => a.order - b.order);
   },
 

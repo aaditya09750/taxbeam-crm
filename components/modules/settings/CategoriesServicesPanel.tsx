@@ -3,11 +3,7 @@
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import {
-  useCatalogMutations,
-  useServiceCategoriesQuery,
-  useTaxServicesQuery,
-} from "@/hooks";
+import { useCatalogMutations, useServiceCategoriesQuery, useTaxServicesQuery } from "@/hooks";
 import { formatCurrencyInr } from "@/lib";
 import {
   serviceCategorySchema,
@@ -16,16 +12,7 @@ import {
   type TaxServiceFormValues,
 } from "@/lib/validations";
 import type { ServiceCategoryConfig, TaxServiceConfig } from "@/types";
-import {
-  Button,
-  FormField,
-  Icon,
-  Input,
-  Modal,
-  Select,
-  StatusBadge,
-  Switch,
-} from "@/components/ui";
+import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch } from "@/components/ui";
 
 export function CategoriesServicesPanel() {
   const { data: categories = [] } = useServiceCategoriesQuery();
@@ -58,10 +45,7 @@ export function CategoriesServicesPanel() {
     defaultValues: { categoryId: "", name: "", code: "", defaultFeeInr: 18000 },
   });
 
-  const catNameById = useMemo(
-    () => Object.fromEntries(categories.map((c) => [c.id, c.name])),
-    [categories],
-  );
+  const catNameById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories]);
 
   const visibleServices = useMemo(() => {
     if (categoryFilter === "all") return services;
@@ -157,7 +141,12 @@ export function CategoriesServicesPanel() {
                     <Button variant="outline" size="sm" onClick={() => openEditCategory(cat)} title="Edit category">
                       <Icon name="pencil" size={14} />
                     </Button>
-                    <Button variant="danger" size="sm" onClick={() => deleteCategory.mutate(cat.id)} title="Delete category">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => deleteCategory.mutate(cat.id)}
+                      title="Delete category"
+                    >
                       <Icon name="trash" size={14} />
                     </Button>
                   </div>
@@ -216,7 +205,12 @@ export function CategoriesServicesPanel() {
                     <Button variant="outline" size="sm" onClick={() => openEditService(srv)} title="Edit service">
                       <Icon name="pencil" size={14} />
                     </Button>
-                    <Button variant="danger" size="sm" onClick={() => deleteService.mutate(srv.id)} title="Delete service">
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => deleteService.mutate(srv.id)}
+                      title="Delete service"
+                    >
                       <Icon name="trash" size={14} />
                     </Button>
                   </div>

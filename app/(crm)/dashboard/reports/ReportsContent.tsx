@@ -3,13 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  useDashboardQuery,
-  useLeadSourcesQuery,
-  useLeadsQuery,
-  useTaxServicesQuery,
-  useUsersQuery,
-} from "@/hooks";
+import { useDashboardQuery, useLeadSourcesQuery, useLeadsQuery, useTaxServicesQuery, useUsersQuery } from "@/hooks";
 import { exportRowsToCsv, formatCurrencyInr } from "@/lib";
 import type { ExecutiveActivityStat } from "@/types";
 import {
@@ -98,8 +92,7 @@ export function ReportsContent() {
   }, [data, ownerFilter]);
 
   const sourceBreakdown = useMemo(() => {
-    const scopedLeads =
-      ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
+    const scopedLeads = ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
 
     return sources.map((src) => {
       const items = scopedLeads.filter((l) => l.source === src.code);
@@ -116,8 +109,7 @@ export function ReportsContent() {
   }, [leads, ownerFilter, sources]);
 
   const serviceBreakdown = useMemo(() => {
-    const scopedLeads =
-      ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
+    const scopedLeads = ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
 
     return services.map((srv) => {
       const items = scopedLeads.filter((l) => l.serviceCategory === srv.name);
@@ -158,9 +150,7 @@ export function ReportsContent() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">
-            Reports &amp; Analytics Hub
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-ink">Reports &amp; Analytics Hub</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
             Team conversion funnel, source ROI, Zoom Phone / RingCentral output &amp; executive scorecards.
           </p>
@@ -315,10 +305,18 @@ export function ReportsContent() {
               />
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted tabular-metrics">
-              <span>Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong></span>
-              <span>Customers: <strong className="text-positive">{row.convertedCustomers}</strong></span>
-              <span>Calls: <strong className="text-ink">{row.callsMade}</strong></span>
-              <span>Overdue: <strong className="text-coral">{row.overdueFollowUps}</strong></span>
+              <span>
+                Assigned Leads: <strong className="text-ink">{row.assignedLeads}</strong>
+              </span>
+              <span>
+                Customers: <strong className="text-positive">{row.convertedCustomers}</strong>
+              </span>
+              <span>
+                Calls: <strong className="text-ink">{row.callsMade}</strong>
+              </span>
+              <span>
+                Overdue: <strong className="text-coral">{row.overdueFollowUps}</strong>
+              </span>
             </div>
           </div>
         )}

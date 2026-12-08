@@ -1,9 +1,4 @@
-import {
-  ApiError,
-  assertValidObjectId,
-  prisma,
-  type AuthenticatedSession,
-} from "@/lib/server";
+import { ApiError, assertValidObjectId, prisma, type AuthenticatedSession } from "@/lib/server";
 import type { Customer, CustomerPortalOverview } from "@/types";
 import { serializeCustomer } from "./serializers";
 

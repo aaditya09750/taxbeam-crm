@@ -6,16 +6,7 @@ import { APP_ROUTES, ROLE_LABELS } from "@/constants";
 import { useDebounce, useOperationsSuiteMutations, useUsersQuery } from "@/hooks";
 import { formatIstDateTime } from "@/lib";
 import type { ManagedUser } from "@/types";
-import {
-  Button,
-  DataTable,
-  FilterBar,
-  Icon,
-  KpiCard,
-  Modal,
-  StatusBadge,
-  type DataColumn,
-} from "@/components/ui";
+import { Button, DataTable, FilterBar, Icon, KpiCard, Modal, StatusBadge, type DataColumn } from "@/components/ui";
 
 export function RevokedUsersContent() {
   const { data: users = [] } = useUsersQuery();
@@ -31,9 +22,7 @@ export function RevokedUsersContent() {
       .filter((u) => !u.active)
       .filter((u) => {
         if (!q) return true;
-        return `${u.name} ${u.email} ${u.revokedReason ?? ""} ${ROLE_LABELS[u.role]}`
-          .toLowerCase()
-          .includes(q);
+        return `${u.name} ${u.email} ${u.revokedReason ?? ""} ${ROLE_LABELS[u.role]}`.toLowerCase().includes(q);
       });
   }, [users, debounced]);
 
@@ -56,7 +45,9 @@ export function RevokedUsersContent() {
     {
       key: "reason",
       header: "Audit Reason",
-      render: (row) => <p className="text-xs text-ink-soft line-clamp-1 max-w-xs">{row.revokedReason ?? "Administrative hold"}</p>,
+      render: (row) => (
+        <p className="text-xs text-ink-soft line-clamp-1 max-w-xs">{row.revokedReason ?? "Administrative hold"}</p>
+      ),
     },
     {
       key: "revokedAt",
@@ -133,11 +124,7 @@ export function RevokedUsersContent() {
         <KpiCard label="Total Provisions" value={users.length} icon="users" accent="neutral" />
       </div>
 
-      <FilterBar
-        searchValue={search}
-        onSearchChange={setSearch}
-        onReset={() => setSearch("")}
-      />
+      <FilterBar searchValue={search} onSearchChange={setSearch} onReset={() => setSearch("")} />
 
       <DataTable
         data={revokedUsers}

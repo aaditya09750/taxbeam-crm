@@ -41,32 +41,22 @@ export function CallsContent() {
   const execOptions = useMemo(
     () => [
       { value: "all", label: "All Executives" },
-      ...users
-        .filter((u) => u.active && u.role !== "CUSTOMER")
-        .map((u) => ({ value: u.id, label: u.name })),
+      ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
     ],
     [users],
   );
 
-  const outcomeOptions = [
-    { value: "all", label: "All Outcomes" },
-    ...CALL_OUTCOME_OPTIONS,
-  ];
+  const outcomeOptions = [{ value: "all", label: "All Outcomes" }, ...CALL_OUTCOME_OPTIONS];
 
   const tabCounts = useMemo(() => {
     const now = new Date();
     return {
       all: calls.length,
       callback: calls.filter(
-        (c) =>
-          c.outcome === "CALLBACK_REQUESTED" ||
-          c.outcome === "NO_ANSWER" ||
-          c.status === "MISSED",
+        (c) => c.outcome === "CALLBACK_REQUESTED" || c.outcome === "NO_ANSWER" || c.status === "MISSED",
       ).length,
       missed: calls.filter((c) => c.status === "MISSED").length,
-      todayMissed: calls.filter(
-        (c) => c.status === "MISSED" && isSameCalendarDay(new Date(c.startedAt), now),
-      ).length,
+      todayMissed: calls.filter((c) => c.status === "MISSED" && isSameCalendarDay(new Date(c.startedAt), now)).length,
       zoom: calls.filter((c) => c.provider === "ZOOM_PHONE").length,
       ring: calls.filter((c) => c.provider === "RINGCENTRAL").length,
       orphan: calls.filter((c) => Boolean(c.isOrphan)).length,
@@ -98,9 +88,7 @@ export function CallsContent() {
       if (execFilter !== "all" && item.executiveId !== execFilter) return false;
       if (outcomeFilter !== "all" && item.outcome !== outcomeFilter) return false;
       if (!q) return true;
-      return `${item.entityName} ${item.phoneNumber} ${item.executiveName} ${item.notes}`
-        .toLowerCase()
-        .includes(q);
+      return `${item.entityName} ${item.phoneNumber} ${item.executiveName} ${item.notes}`.toLowerCase().includes(q);
     });
   }, [calls, activeTab, execFilter, outcomeFilter, debounced]);
 
@@ -207,9 +195,7 @@ export function CallsContent() {
             </button>
             <div className="w-20">
               <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
-                <div
-                  className={playing ? "h-full w-3/4 bg-forest transition-all" : "h-full w-1/3 bg-lime-ring"}
-                />
+                <div className={playing ? "h-full w-3/4 bg-forest transition-all" : "h-full w-1/3 bg-lime-ring"} />
               </div>
               <span className="text-[10px] text-muted tabular-metrics">
                 {playing ? "Playing..." : formatDuration(row.durationSeconds)}
@@ -287,10 +273,35 @@ export function CallsContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Logged Calls" value={calls.length} hint="Zoom Phone & RingCentral" icon="phone-call" active accent="lime" />
-        <KpiCard label="Connect Rate" value={`${connectRate}%`} hint={`${connectedCount} connected calls`} icon="check" accent="positive" />
-        <KpiCard label="Needs Callback" value={tabCounts.callback} hint={`${tabCounts.missed} missed total`} icon="phone-missed" accent={tabCounts.callback > 0 ? "danger" : "neutral"} />
-        <KpiCard label="Orphan Calls" value={tabCounts.orphan} hint="Unlinked inbound callers" icon="user-plus" accent={tabCounts.orphan > 0 ? "warning" : "neutral"} />
+        <KpiCard
+          label="Logged Calls"
+          value={calls.length}
+          hint="Zoom Phone & RingCentral"
+          icon="phone-call"
+          active
+          accent="lime"
+        />
+        <KpiCard
+          label="Connect Rate"
+          value={`${connectRate}%`}
+          hint={`${connectedCount} connected calls`}
+          icon="check"
+          accent="positive"
+        />
+        <KpiCard
+          label="Needs Callback"
+          value={tabCounts.callback}
+          hint={`${tabCounts.missed} missed total`}
+          icon="phone-missed"
+          accent={tabCounts.callback > 0 ? "danger" : "neutral"}
+        />
+        <KpiCard
+          label="Orphan Calls"
+          value={tabCounts.orphan}
+          hint="Unlinked inbound callers"
+          icon="user-plus"
+          accent={tabCounts.orphan > 0 ? "warning" : "neutral"}
+        />
       </div>
 
       <section className="rounded-[24px] border border-line bg-surface p-4 shadow-[var(--shadow-card)] space-y-3">
@@ -310,7 +321,11 @@ export function CallsContent() {
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="relative">
-            <Icon name="search" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
+            <Icon
+              name="search"
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle"
+            />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}

@@ -51,7 +51,10 @@ export function BulkReassignModal({ open, onClose, selectedLeadIds, onDone }: Bu
       const assigneeKey = (row.owner || row.assignee || row.Assignee || "").trim().toLowerCase();
       const matchedLead = leads.find((l) => (email && l.email.toLowerCase() === email) || (phone && l.phone === phone));
       const matchedUser = users.find(
-        (u) => u.active && u.role !== "CUSTOMER" && (u.email.toLowerCase() === assigneeKey || u.name.toLowerCase() === assigneeKey),
+        (u) =>
+          u.active &&
+          u.role !== "CUSTOMER" &&
+          (u.email.toLowerCase() === assigneeKey || u.name.toLowerCase() === assigneeKey),
       );
       if (matchedLead && matchedUser) {
         const list = byOwner.get(matchedUser.id) ?? [];
@@ -142,9 +145,7 @@ export function BulkReassignModal({ open, onClose, selectedLeadIds, onDone }: Bu
             <FormField
               label="CSV Mapping (email,owner)"
               hint={
-                csvText.trim()
-                  ? `Matched ${csvMatches.matchedCount} of ${csvMatches.rowCount} CSV row(s).`
-                  : undefined
+                csvText.trim() ? `Matched ${csvMatches.matchedCount} of ${csvMatches.rowCount} CSV row(s).` : undefined
               }
             >
               <Textarea

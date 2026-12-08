@@ -157,7 +157,8 @@ export function PipelineContent() {
         <div>
           <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Sales Pipeline</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
-            Interactive Tax Beam Kanban across stages or temperature buckets with INR valuation &amp; instant follow-ups.
+            Interactive Tax Beam Kanban across stages or temperature buckets with INR valuation &amp; instant
+            follow-ups.
           </p>
         </div>
 
@@ -192,16 +193,45 @@ export function PipelineContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Filtered Deals" value={filteredLeads.length} hint={`${activeCount} open in funnel`} icon="trending-up" active accent="lime" />
-        <KpiCard label="Pipeline Valuation" value={formatCurrencyInr(totalPipelineValue)} hint="Estimated compliance fees" icon="file-text" accent="positive" />
-        <KpiCard label="Hot Opportunities" value={hotCount} hint="Ready for quick conversion" icon="flame" accent={hotCount > 0 ? "danger" : "neutral"} />
-        <KpiCard label="Active Stages" value={leadStages.length} hint="Drag or use quick switcher" icon="check-circle" accent="neutral" />
+        <KpiCard
+          label="Filtered Deals"
+          value={filteredLeads.length}
+          hint={`${activeCount} open in funnel`}
+          icon="trending-up"
+          active
+          accent="lime"
+        />
+        <KpiCard
+          label="Pipeline Valuation"
+          value={formatCurrencyInr(totalPipelineValue)}
+          hint="Estimated compliance fees"
+          icon="file-text"
+          accent="positive"
+        />
+        <KpiCard
+          label="Hot Opportunities"
+          value={hotCount}
+          hint="Ready for quick conversion"
+          icon="flame"
+          accent={hotCount > 0 ? "danger" : "neutral"}
+        />
+        <KpiCard
+          label="Active Stages"
+          value={leadStages.length}
+          hint="Drag or use quick switcher"
+          icon="check-circle"
+          accent="neutral"
+        />
       </div>
 
       <section className="rounded-[24px] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
-            <Icon name="search" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle" />
+            <Icon
+              name="search"
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle"
+            />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -318,11 +348,7 @@ export function PipelineContent() {
                         <StatusBadge
                           label={lead.temperature}
                           tone={
-                            lead.temperature === "HOT"
-                              ? "danger"
-                              : lead.temperature === "WARM"
-                                ? "warning"
-                                : "neutral"
+                            lead.temperature === "HOT" ? "danger" : lead.temperature === "WARM" ? "warning" : "neutral"
                           }
                           dot={false}
                         />

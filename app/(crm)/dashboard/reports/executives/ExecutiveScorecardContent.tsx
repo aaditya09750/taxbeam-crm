@@ -18,18 +18,20 @@ import { TrendSparkline } from "@/components/ui/charts";
 
 export function ExecutiveScorecardContent() {
   const { data: dashboard } = useDashboardQuery();
-  const { data: users = [], isLoading: usersLoading, isError: usersError, error: usersErrObj, refetch: refetchUsers } =
-    useUsersQuery();
+  const {
+    data: users = [],
+    isLoading: usersLoading,
+    isError: usersError,
+    error: usersErrObj,
+    refetch: refetchUsers,
+  } = useUsersQuery();
   const { data: leads = [], isLoading: leadsLoading } = useLeadsQuery();
   const { data: customers = [] } = useCustomersQuery();
   const { data: calls = [] } = useCallsQuery();
   const { data: tasks = [] } = useTasksQuery();
   const { data: followUps = [] } = useFollowUpsQuery();
 
-  const teamMembers = useMemo(
-    () => users.filter((u) => u.active && u.role !== "CUSTOMER"),
-    [users],
-  );
+  const teamMembers = useMemo(() => users.filter((u) => u.active && u.role !== "CUSTOMER"), [users]);
   const [selectedUserId, setSelectedUserId] = useState("all");
 
   const pulseByExecId = useMemo(
@@ -38,8 +40,7 @@ export function ExecutiveScorecardContent() {
   );
 
   const scorecards = useMemo(() => {
-    const scoped =
-      selectedUserId === "all" ? teamMembers : teamMembers.filter((u) => u.id === selectedUserId);
+    const scoped = selectedUserId === "all" ? teamMembers : teamMembers.filter((u) => u.id === selectedUserId);
 
     return scoped.map((exec) => {
       const execLeads = leads.filter((l) => l.assignedToId === exec.id);

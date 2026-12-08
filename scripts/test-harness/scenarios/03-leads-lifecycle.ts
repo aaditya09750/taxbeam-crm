@@ -25,8 +25,7 @@ export async function runLeadsLifecycleScenario(
     const stagesRes = await clients.rahul.request<PipelineStage[]>("/api/settings/stages");
     assert(stagesRes.ok && stagesRes.data, "Failed loading pipeline stages");
     const foundStage =
-      stagesRes.data.find((s) => s.scope === "LEAD" && s.isDefault) ??
-      stagesRes.data.find((s) => s.scope === "LEAD");
+      stagesRes.data.find((s) => s.scope === "LEAD" && s.isDefault) ?? stagesRes.data.find((s) => s.scope === "LEAD");
     assert(foundStage, "Missing default LEAD stage");
     newStage = foundStage;
 

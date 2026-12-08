@@ -6,22 +6,13 @@ import { APP_ROUTES } from "@/constants";
 import { useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
 import { useSessionStore } from "@/stores";
-import {
-  Button,
-  EmptyState,
-  Icon,
-  KpiCard,
-  ModuleSkeleton,
-  SegmentTabs,
-  StatusBadge,
-} from "@/components/ui";
+import { Button, EmptyState, Icon, KpiCard, ModuleSkeleton, SegmentTabs, StatusBadge } from "@/components/ui";
 
 export function NotificationsContent() {
   const { user } = useSessionStore();
   const isAdmin = user?.role === "SUPER_ADMIN";
   const { data: notifications = [], isLoading, isError, error, refetch } = useNotificationsQuery();
-  const { markNotificationRead, markAllNotificationsRead, syncOverdueReminders } =
-    useOperationsSuiteMutations();
+  const { markNotificationRead, markAllNotificationsRead, syncOverdueReminders } = useOperationsSuiteMutations();
 
   const [filterTab, setFilterTab] = useState("all");
 
@@ -88,12 +79,7 @@ export function NotificationsContent() {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <KpiCard label="Total Alerts" value={notifications.length} icon="bell" active accent="lime" />
-        <KpiCard
-          label="Unread"
-          value={unreadCount}
-          icon="flame"
-          accent={unreadCount > 0 ? "warning" : "positive"}
-        />
+        <KpiCard label="Unread" value={unreadCount} icon="flame" accent={unreadCount > 0 ? "warning" : "positive"} />
         <KpiCard
           label="Client Portal Updates"
           value={notifications.filter((n) => n.category === "PORTAL_UPDATE").length}

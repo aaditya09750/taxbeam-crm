@@ -17,14 +17,8 @@ export function LeadCreateContent() {
   const { createLead } = useLeadMutations();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const {
-    currentUser,
-    defaultStageId,
-    defaultService,
-    defaultOwnerId,
-    execOptions,
-    buildDefaultValues,
-  } = useLeadFormDefaults("Unassigned (Orphan Queue)");
+  const { currentUser, defaultStageId, defaultService, defaultOwnerId, execOptions, buildDefaultValues } =
+    useLeadFormDefaults("Unassigned (Orphan Queue)");
 
   const {
     control,
@@ -70,11 +64,7 @@ export function LeadCreateContent() {
 
     try {
       const created = await createLead.mutateAsync(cleanValues);
-      if (
-        currentUser?.role === "SALES_EXECUTIVE" &&
-        created.assignedToId &&
-        created.assignedToId !== currentUser.id
-      ) {
+      if (currentUser?.role === "SALES_EXECUTIVE" && created.assignedToId && created.assignedToId !== currentUser.id) {
         toast.info(`Lead transferred to ${created.assignedToName ?? "assigned executive"}'s pipeline.`);
       }
       router.push(APP_ROUTES.LEADS);

@@ -3,12 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  useDebounce,
-  useFollowUpsQuery,
-  useOperationsSuiteMutations,
-  useUsersQuery,
-} from "@/hooks";
+import { useDebounce, useFollowUpsQuery, useOperationsSuiteMutations, useUsersQuery } from "@/hooks";
 import { formatIstDateTime, isSameCalendarDay } from "@/lib";
 import type { FollowUpItem } from "@/types";
 import { ClickToCallButton, ScheduleFollowUpModal } from "@/components/shared";
@@ -60,9 +55,8 @@ export function FollowUpsContent() {
     const weekLater = new Date(now.getTime() + 7 * 86400000);
     return {
       all: followUps.length,
-      today: followUps.filter(
-        (f) => f.status !== "COMPLETED" && isSameCalendarDay(new Date(f.scheduledAt), now),
-      ).length,
+      today: followUps.filter((f) => f.status !== "COMPLETED" && isSameCalendarDay(new Date(f.scheduledAt), now))
+        .length,
       overdue: followUps.filter((f) => f.status === "OVERDUE").length,
       week: followUps.filter((f) => {
         const dt = new Date(f.scheduledAt);
@@ -123,13 +117,18 @@ export function FollowUpsContent() {
       render: (row) => (
         <div className="min-w-0">
           {row.entityType === "LEAD" ? (
-            <Link href={`${APP_ROUTES.LEADS}/${row.entityId}`} className="font-medium text-ink hover:text-forest hover:underline">
+            <Link
+              href={`${APP_ROUTES.LEADS}/${row.entityId}`}
+              className="font-medium text-ink hover:text-forest hover:underline"
+            >
               {row.entityName}
             </Link>
           ) : (
             <p className="font-medium text-ink">{row.entityName}</p>
           )}
-          <p className="text-xs text-muted line-clamp-1">{row.outcomeNote ? `Done: ${row.outcomeNote}` : row.remarks}</p>
+          <p className="text-xs text-muted line-clamp-1">
+            {row.outcomeNote ? `Done: ${row.outcomeNote}` : row.remarks}
+          </p>
         </div>
       ),
     },
@@ -185,12 +184,7 @@ export function FollowUpsContent() {
               </Button>
             </>
           )}
-          <Button
-            variant="danger"
-            size="sm"
-            title="Remove follow-up"
-            onClick={() => deleteFollowUp.mutate(row.id)}
-          >
+          <Button variant="danger" size="sm" title="Remove follow-up" onClick={() => deleteFollowUp.mutate(row.id)}>
             <Icon name="trash" size={14} />
           </Button>
           <ClickToCallButton
@@ -240,7 +234,14 @@ export function FollowUpsContent() {
       </header>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Due Today" value={counts.today} hint="Priority schedule" icon="calendar-clock" active accent="lime" />
+        <KpiCard
+          label="Due Today"
+          value={counts.today}
+          hint="Priority schedule"
+          icon="calendar-clock"
+          active
+          accent="lime"
+        />
         <KpiCard
           label="Overdue SLA"
           value={counts.overdue}
@@ -249,7 +250,13 @@ export function FollowUpsContent() {
           accent={counts.overdue > 0 ? "danger" : "neutral"}
         />
         <KpiCard label="Next 7 Days" value={counts.week} hint="Booked callbacks" icon="phone-call" accent="neutral" />
-        <KpiCard label="Completed" value={counts.completed} hint="Closed engagements" icon="check-circle" accent="positive" />
+        <KpiCard
+          label="Completed"
+          value={counts.completed}
+          hint="Closed engagements"
+          icon="check-circle"
+          accent="positive"
+        />
       </div>
 
       <FilterBar
@@ -287,9 +294,7 @@ export function FollowUpsContent() {
               onChange={setOwnerFilter}
               options={[
                 { value: "all", label: "All Executives" },
-                ...users
-                  .filter((u) => u.active && u.role !== "CUSTOMER")
-                  .map((u) => ({ value: u.id, label: u.name })),
+                ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
               ]}
             />
           </>
@@ -353,10 +358,7 @@ export function FollowUpsContent() {
 
       <ScheduleFollowUpModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
 
-      <CompleteFollowUpModal
-        followUp={completingItem}
-        onClose={() => setCompletingItem(null)}
-      />
+      <CompleteFollowUpModal followUp={completingItem} onClose={() => setCompletingItem(null)} />
 
       <Modal
         open={Boolean(rescheduleItem)}

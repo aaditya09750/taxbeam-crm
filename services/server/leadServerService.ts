@@ -16,12 +16,7 @@ import {
 } from "@/lib/server";
 import type { LeadFormValues } from "@/lib/validations";
 import type { ActivityEntry, EntityType, Lead, LeadAttachment, StageChangeLog } from "@/types";
-import {
-  serializeActivity,
-  serializeAttachment,
-  serializeLead,
-  serializeStageChangeLog,
-} from "./serializers";
+import { serializeActivity, serializeAttachment, serializeLead, serializeStageChangeLog } from "./serializers";
 
 async function resolveDefaultLeadStage(): Promise<{ id: string; slug: string }> {
   const stage =
@@ -189,11 +184,7 @@ export const leadServerService = {
     return serializeLead(row);
   },
 
-  async update(
-    session: AuthenticatedSession,
-    idRaw: string,
-    values: Partial<LeadFormValues>,
-  ): Promise<Lead> {
+  async update(session: AuthenticatedSession, idRaw: string, values: Partial<LeadFormValues>): Promise<Lead> {
     const id = assertValidObjectId(idRaw, "Lead");
     const existing = await prisma.lead.findUnique({ where: { id } });
     if (!existing) throw new ApiError(404, "NOT_FOUND", "Lead record not found.");
@@ -218,8 +209,7 @@ export const leadServerService = {
     }
     const ownerChanged = nextOwnerId !== existing.assignedToId;
 
-    const nextStageId =
-      values.stageId && isValidObjectId(values.stageId) ? values.stageId : existing.stageId;
+    const nextStageId = values.stageId && isValidObjectId(values.stageId) ? values.stageId : existing.stageId;
     const stageChanged = nextStageId !== existing.stageId;
     if (stageChanged && values.stageId) {
       await resolveLeadStage(nextStageId);
@@ -246,10 +236,7 @@ export const leadServerService = {
           : {}),
         ...(values.expectedOnboardingDate !== undefined
           ? {
-              expectedOnboardingDate: parseOptionalValidDate(
-                values.expectedOnboardingDate,
-                "Expected onboarding date",
-              ),
+              expectedOnboardingDate: parseOptionalValidDate(values.expectedOnboardingDate, "Expected onboarding date"),
             }
           : {}),
         ...(values.estimatedValueInr !== undefined
@@ -358,11 +345,7 @@ export const leadServerService = {
     return dto;
   },
 
-  async bulkAssign(
-    session: AuthenticatedSession,
-    leadIdsRaw: string[],
-    ownerIdRaw: string | null,
-  ): Promise<void> {
+  async bulkAssign(session: AuthenticatedSession, leadIdsRaw: string[], ownerIdRaw: string | null): Promise<void> {
     const validIds = leadIdsRaw.filter(isValidObjectId);
     if (validIds.length === 0) return;
 
@@ -399,11 +382,7 @@ export const leadServerService = {
     }
   },
 
-  async bulkUpdateStage(
-    session: AuthenticatedSession,
-    leadIdsRaw: string[],
-    stageIdRaw: string,
-  ): Promise<void> {
+  async bulkUpdateStage(session: AuthenticatedSession, leadIdsRaw: string[], stageIdRaw: string): Promise<void> {
     const toStageId = assertValidObjectId(stageIdRaw, "Stage");
     const validIds = leadIdsRaw.filter(isValidObjectId);
     if (validIds.length === 0) return;

@@ -124,10 +124,12 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
             </p>
             <div className="rounded-[14px] border border-line bg-surface p-3 text-xs space-y-1 tabular-metrics">
               <p>
-                <span className="text-muted">Customer Code:</span> <strong className="text-ink">{result.customerCode}</strong>
+                <span className="text-muted">Customer Code:</span>{" "}
+                <strong className="text-ink">{result.customerCode}</strong>
               </p>
               <p>
-                <span className="text-muted">Portal Email:</span> <strong className="text-ink">{result.portalEmail}</strong>
+                <span className="text-muted">Portal Email:</span>{" "}
+                <strong className="text-ink">{result.portalEmail}</strong>
               </p>
               <p>
                 <span className="text-muted">Temporary Password:</span>{" "}
