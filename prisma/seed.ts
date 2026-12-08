@@ -10,6 +10,8 @@ import {
   MOCK_TAX_SERVICES,
 } from "../data";
 
+import { seedRichDataset } from "./seedRichDataset";
+
 const prisma = new PrismaClient();
 
 async function seed() {
@@ -479,7 +481,19 @@ async function seed() {
     });
   }
 
-  console.log("Seed completed cleanly.");
+  await seedRichDataset(prisma, {
+    adminUser,
+    rahulUser,
+    priyaUser,
+    clientUser,
+    lead1Id: lead1.id,
+    stageIdBySlug,
+    adminHash,
+    execHash,
+    clientHash,
+  });
+
+  console.log("Seed completed cleanly (50+ dynamic records across all modules).");
 }
 
 seed()

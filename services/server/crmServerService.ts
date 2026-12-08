@@ -15,9 +15,10 @@ export const crmServerService = {
   async getDashboardSnapshot(): Promise<DashboardOverviewData> {
     if (process.env.NEXT_PUBLIC_DATA_MODE === "api") {
       try {
-        const [leadCount, customerCount, rawStages] = await Promise.all([
+        const [leadCount, customerCount, callCount, rawStages] = await Promise.all([
           prisma.lead.count(),
           prisma.customer.count(),
+          prisma.callLog.count(),
           prisma.pipelineStage.findMany({ where: { scope: "LEAD" }, orderBy: { order: "asc" } }),
         ]);
         const stageList: Array<{ id: string; name: string; colorTone: string; isDefault: boolean }> = rawStages;
@@ -28,7 +29,8 @@ export const crmServerService = {
           newLeadsToday: newStage ? await prisma.lead.count({ where: { stageId: newStage.id } }) : 0,
           pendingTasks: await prisma.task.count({ where: { status: { not: "COMPLETED" } } }),
           overdueFollowUps: await prisma.followUp.count({ where: { status: "OVERDUE" } }),
-          callsToday: await prisma.callLog.count(),
+          callsToday: callCount,
+          totalCalls: callCount,
           connectedCallRate: 0,
           conversionRate: leadCount + customerCount > 0 ? Math.round((customerCount / (leadCount + customerCount)) * 100) : 0,
           pipelineHealthScore: 72,
@@ -69,6 +71,7 @@ export const crmServerService = {
       pendingTasks: MOCK_TASKS.filter((t) => t.status !== "COMPLETED").length,
       overdueFollowUps,
       callsToday: MOCK_CALL_LOGS.length,
+      totalCalls: MOCK_CALL_LOGS.length,
       connectedCallRate,
       conversionRate,
       pipelineHealthScore,

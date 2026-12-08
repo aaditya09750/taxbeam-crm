@@ -6,18 +6,21 @@ import { APP_ROUTES, ROLE_LABELS } from "@/constants";
 import {
   useCallsQuery,
   useCustomersQuery,
+  useDashboardQuery,
   useFollowUpsQuery,
   useLeadsQuery,
   useTasksQuery,
   useUsersQuery,
 } from "@/hooks";
 import { formatCurrencyInr } from "@/lib";
-import { Button, KpiCard, Select, StatusBadge } from "@/components/ui";
+import { Button, EmptyState, KpiCard, ModuleSkeleton, Select, StatusBadge } from "@/components/ui";
 import { TrendSparkline } from "@/components/ui/charts";
 
 export function ExecutiveScorecardContent() {
-  const { data: users = [] } = useUsersQuery();
-  const { data: leads = [] } = useLeadsQuery();
+  const { data: dashboard } = useDashboardQuery();
+  const { data: users = [], isLoading: usersLoading, isError: usersError, error: usersErrObj, refetch: refetchUsers } =
+    useUsersQuery();
+  const { data: leads = [], isLoading: leadsLoading } = useLeadsQuery();
   const { data: customers = [] } = useCustomersQuery();
   const { data: calls = [] } = useCallsQuery();
   const { data: tasks = [] } = useTasksQuery();
@@ -28,6 +31,11 @@ export function ExecutiveScorecardContent() {
     [users],
   );
   const [selectedUserId, setSelectedUserId] = useState("all");
+
+  const pulseByExecId = useMemo(
+    () => new Map((dashboard?.executiveStats ?? []).map((e) => [e.executiveId, e.weeklyPulse])),
+    [dashboard?.executiveStats],
+  );
 
   const scorecards = useMemo(() => {
     const scoped =
@@ -52,9 +60,29 @@ export function ExecutiveScorecardContent() {
         tasksDone: execTasksDone,
         overdue,
         pipelineValue,
+        weeklyPulse: pulseByExecId.get(exec.id),
       };
     });
-  }, [teamMembers, selectedUserId, leads, customers, calls, tasks, followUps]);
+  }, [teamMembers, selectedUserId, leads, customers, calls, tasks, followUps, pulseByExecId]);
+
+  if ((usersLoading || leadsLoading) && teamMembers.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (usersError && teamMembers.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load executive scorecards"
+        description={usersErrObj instanceof Error ? usersErrObj.message : "Verify permissions or retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetchUsers()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -113,6 +141,7 @@ export function ExecutiveScorecardContent() {
                 <StatusBadge label={ROLE_LABELS[card.exec.role]} tone="lime" dot={false} />
                 <TrendSparkline
                   positive={card.overdue === 0}
+                  data={card.weeklyPulse}
                   seed={card.callsCount + card.leadsCount * 2}
                   className="block h-7 w-20"
                 />

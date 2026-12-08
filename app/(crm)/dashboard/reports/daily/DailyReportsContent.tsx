@@ -15,8 +15,10 @@ import {
   Button,
   DataTable,
   DateTimePicker,
+  EmptyState,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   StatusBadge,
   type DataColumn,
 } from "@/components/ui";
@@ -32,9 +34,10 @@ interface DailyExecutiveRow {
 }
 
 export function DailyReportsContent() {
-  const { data: calls = [] } = useCallsQuery();
-  const { data: followUps = [] } = useFollowUpsQuery();
-  const { data: tasks = [] } = useTasksQuery();
+  const { data: calls = [], isLoading: callsLoading, isError: callsError, error: callsErrObj, refetch: refetchCalls } =
+    useCallsQuery();
+  const { data: followUps = [], isLoading: fupsLoading } = useFollowUpsQuery();
+  const { data: tasks = [], isLoading: tasksLoading } = useTasksQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
 
@@ -116,6 +119,25 @@ export function DailyReportsContent() {
       render: (row) => <span className="font-medium text-forest tabular-metrics">{row.tasksCompleted}</span>,
     },
   ];
+
+  if ((callsLoading || fupsLoading || tasksLoading) && calls.length === 0 && followUps.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (callsError && calls.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load daily activity report"
+        description={callsErrObj instanceof Error ? callsErrObj.message : "Verify connection and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetchCalls()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">

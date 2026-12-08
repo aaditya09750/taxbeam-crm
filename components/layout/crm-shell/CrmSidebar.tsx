@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CRM_NAV_ITEMS, ROLE_LABELS } from "@/constants";
-import { useCallsQuery, useFollowUpsQuery, useNotificationsQuery, useTasksQuery } from "@/hooks";
+import { useBrandingQuery, useCallsQuery, useFollowUpsQuery, useNotificationsQuery, useTasksQuery } from "@/hooks";
 import { cn } from "@/lib";
 import { useSessionStore, useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
@@ -20,6 +20,7 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
   const { data: followUps = [] } = useFollowUpsQuery();
   const { data: calls = [] } = useCallsQuery();
   const { data: notifications = [] } = useNotificationsQuery();
+  const { data: branding } = useBrandingQuery();
 
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
     leads: true,
@@ -52,7 +53,7 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
     >
       <div className="flex h-16 items-center justify-between border-b border-line px-4">
         <Link href="/dashboard" onClick={onNavigate}>
-          <TaxBeamLogo compact={collapsed} />
+          <TaxBeamLogo compact={collapsed} brandName={branding?.companyName} />
         </Link>
         {!mobile && (
           <button

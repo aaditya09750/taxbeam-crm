@@ -42,6 +42,7 @@ export interface TestContext {
   createdServiceIds: string[];
   createdSourceIds: string[];
   createdSubSourceIds: string[];
+  createdSavedViewIds: string[];
   createdLeadCodes: string[];
   createdCustomerEmails: string[];
   startedAt: Date;
@@ -64,6 +65,7 @@ export function createTestContext(): TestContext {
     createdServiceIds: [],
     createdSourceIds: [],
     createdSubSourceIds: [],
+    createdSavedViewIds: [],
     createdLeadCodes: [],
     createdCustomerEmails: [],
     startedAt: new Date(),

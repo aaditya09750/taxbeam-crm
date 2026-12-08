@@ -15,8 +15,10 @@ import type { ExecutiveActivityStat } from "@/types";
 import {
   Button,
   DataTable,
+  EmptyState,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   Select,
   StatusBadge,
   type DataColumn,
@@ -72,6 +74,7 @@ const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
       <div className="flex justify-end">
         <TrendSparkline
           positive={row.overdueFollowUps === 0}
+          data={row.weeklyPulse}
           seed={row.callsMade + row.assignedLeads * 1.4}
           className="block h-7 w-24"
         />
@@ -81,7 +84,7 @@ const REPORT_COLS: DataColumn<ExecutiveActivityStat>[] = [
 ];
 
 export function ReportsContent() {
-  const { data } = useDashboardQuery();
+  const { data, isLoading, isError, error, refetch } = useDashboardQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: sources = [] } = useLeadSourcesQuery();
@@ -129,6 +132,25 @@ export function ReportsContent() {
       };
     });
   }, [leads, ownerFilter, services]);
+
+  if (isLoading && !data) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && !data) {
+    return (
+      <EmptyState
+        title="Unable to load reports hub"
+        description={error instanceof Error ? error.message : "Verify permissions or retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   if (!data) return null;
 
@@ -194,9 +216,9 @@ export function ReportsContent() {
         <KpiCard label="Converted Customers" value={data.totalCustomers} icon="briefcase" accent="positive" />
         <KpiCard
           label="Calls Logged"
-          value={data.callsToday}
+          value={data.totalCalls ?? data.callsToday}
           icon="phone-call"
-          hint={`${data.connectedCallRate}% connected`}
+          hint={`${data.callsToday} today • ${data.connectedCallRate}% connected`}
         />
         <KpiCard
           label="Overdue Follow-Ups"
@@ -287,6 +309,7 @@ export function ReportsContent() {
               <p className="text-sm font-medium text-ink">{row.executiveName}</p>
               <TrendSparkline
                 positive={row.overdueFollowUps === 0}
+                data={row.weeklyPulse}
                 seed={row.callsMade + row.assignedLeads * 1.4}
                 className="block h-6 w-20 shrink-0"
               />

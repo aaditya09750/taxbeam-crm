@@ -1,13 +1,14 @@
-import { buildSparklinePath } from "@/lib";
+import { buildSeriesSparklinePath, buildSparklinePath } from "@/lib";
 
 interface TrendSparklineProps {
   positive?: boolean;
   seed?: number;
+  data?: number[];
   className?: string;
 }
 
-export function TrendSparkline({ positive = true, seed = 0, className }: TrendSparklineProps) {
-  const d = buildSparklinePath(positive, seed);
+export function TrendSparkline({ positive = true, seed = 0, data, className }: TrendSparklineProps) {
+  const d = data && data.length > 0 ? buildSeriesSparklinePath(data) : buildSparklinePath(positive, seed);
 
   return (
     <svg

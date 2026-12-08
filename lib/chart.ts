@@ -98,6 +98,21 @@ export function buildTerrainSurface(variant: number): TerrainSurfaceGeometry {
   };
 }
 
+export function buildSeriesSparklinePath(series: number[]): string {
+  if (series.length === 0) {
+    return "M0,28 L208,28";
+  }
+  const safe = series.length === 1 ? [series[0], series[0]] : series;
+  const max = Math.max(1, ...safe);
+  const points: [number, number][] = safe.map((val, idx) => {
+    const x = (idx * 208) / (safe.length - 1);
+    const normalized = Math.max(0, val) / max;
+    const y = max === 0 ? 30 : 32 - normalized * 24;
+    return [x, y];
+  });
+  return pathFromPoints(points);
+}
+
 export function buildSparklinePath(positive: boolean, seed = 0): string {
   const points: [number, number][] = Array.from({ length: 84 }, (_, i) => {
     const wave =

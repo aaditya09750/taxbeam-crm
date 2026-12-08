@@ -565,10 +565,16 @@ export const leadService = {
   },
 
   async appendActivity(entry: Omit<ActivityEntry, "id" | "createdAt">): Promise<ActivityEntry> {
-    if (isApiDataMode && entry.entityType === "LEAD") {
-      return apiRequest<ActivityEntry>(`/api/leads/${entry.entityId}/notes`, {
+    if (isApiDataMode) {
+      return apiRequest<ActivityEntry>("/api/activities", {
         method: "POST",
-        body: JSON.stringify({ note: entry.description }),
+        body: JSON.stringify({
+          entityType: entry.entityType,
+          entityId: entry.entityId,
+          kind: entry.kind,
+          title: entry.title,
+          description: entry.description,
+        }),
       });
     }
     const all = readStorageJson<ActivityEntry[]>(TB_STORAGE_KEYS.ACTIVITIES, MOCK_ACTIVITIES);

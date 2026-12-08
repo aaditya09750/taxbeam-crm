@@ -3,10 +3,18 @@ import { cn } from "@/lib";
 interface TaxBeamLogoProps {
   compact?: boolean;
   darkSurface?: boolean;
+  brandName?: string;
+  brandSubtitle?: string;
   className?: string;
 }
 
-export function TaxBeamLogo({ compact = false, darkSurface = false, className }: TaxBeamLogoProps) {
+export function TaxBeamLogo({
+  compact = false,
+  darkSurface = false,
+  brandName = "Tax Beam",
+  brandSubtitle = "CRM Workspace",
+  className,
+}: TaxBeamLogoProps) {
   return (
     <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       <span
@@ -35,19 +43,19 @@ export function TaxBeamLogo({ compact = false, darkSurface = false, className }:
         <div className="min-w-0 leading-tight">
           <span
             className={cn(
-              "block text-base font-medium tracking-tight sm:text-lg",
+              "block text-base font-medium tracking-tight sm:text-lg truncate max-w-[148px]",
               darkSurface ? "text-white" : "text-ink",
             )}
           >
-            Tax Beam
+            {brandName}
           </span>
           <span
             className={cn(
-              "block text-[10px] font-medium uppercase tracking-wider",
+              "block text-[10px] font-medium uppercase tracking-wider truncate max-w-[148px]",
               darkSurface ? "text-lime" : "text-muted",
             )}
           >
-            CRM Workspace
+            {brandSubtitle}
           </span>
         </div>
       )}

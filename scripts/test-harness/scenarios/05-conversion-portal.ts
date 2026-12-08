@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/server";
 import type {
+  ActivityEntry,
   AppNotification,
   Customer,
   CustomerPortalOverview,
@@ -142,8 +143,25 @@ export async function runConversionAndPortalScenario(
     });
     assertEqual(stageUpdate.status, 200, "Customer stage publish failed");
 
+    const custInternalNote = `${ctx.runTag} INTERNAL_CUSTOMER_ONLY_MEMO`;
+    const custActRes = await clients.rahul.request<ActivityEntry>("/api/activities", {
+      method: "POST",
+      body: JSON.stringify({
+        entityType: "CUSTOMER",
+        entityId: customerId,
+        kind: "NOTE",
+        title: "Internal Customer Note",
+        description: custInternalNote,
+      }),
+    });
+    assertEqual(custActRes.status, 201, "POST /api/activities for CUSTOMER must succeed (201)");
+
     const refreshedOverview = await newClient.request<CustomerPortalOverview>("/api/portal/overview");
     assertEqual(refreshedOverview.data?.currentStageLabel, nextCustStage.name, "Portal stage not synced");
+    assert(
+      !JSON.stringify(refreshedOverview.data).includes(custInternalNote),
+      "Customer Portal must NEVER leak internal POST /api/activities customer notes",
+    );
     assert(
       refreshedOverview.data?.statusUpdates.some((u) => u.message === officialMsg),
       "Official status update missing from Customer Portal",

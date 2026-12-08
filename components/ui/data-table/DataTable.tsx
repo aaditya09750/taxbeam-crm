@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib";
 import { EmptyState } from "../EmptyState";
 import type { IconName } from "../Icon";
+import { PaginationControls, useClientPagination } from "./PaginationControls";
 
 export interface DataColumn<T> {
   key: string;
@@ -23,6 +24,9 @@ interface DataTableProps<T> {
   emptyDescription?: string;
   emptyIcon?: IconName;
   emptyAction?: ReactNode;
+  paginate?: boolean;
+  defaultPageSize?: number;
+  pageSizeOptions?: number[];
 }
 
 export function DataTable<T>({
@@ -35,15 +39,21 @@ export function DataTable<T>({
   emptyDescription = "Try clearing your filters or create a new record.",
   emptyIcon = "inbox",
   emptyAction,
+  paginate = true,
+  defaultPageSize = 10,
+  pageSizeOptions = [10, 20, 50],
 }: DataTableProps<T>) {
+  const pagination = useClientPagination(data, defaultPageSize);
+  const visibleRows = paginate ? pagination.pageItems : data;
+
   if (data.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} icon={emptyIcon} action={emptyAction} />;
   }
 
   return (
-    <>
+    <div className="space-y-3">
       <div className="space-y-3 md:hidden">
-        {data.map((row) => (
+        {visibleRows.map((row) => (
           <div key={getRowKey(row)}>{renderMobileCard(row)}</div>
         ))}
       </div>
@@ -72,7 +82,7 @@ export function DataTable<T>({
               </tr>
             </thead>
             <tbody>
-              {data.map((row) => (
+              {visibleRows.map((row) => (
                 <tr
                   key={getRowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -96,6 +106,20 @@ export function DataTable<T>({
           </table>
         </div>
       </div>
-    </>
+
+      {paginate && (
+        <PaginationControls
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          totalPages={pagination.totalPages}
+          startItem={pagination.startItem}
+          endItem={pagination.endItem}
+          pageSizeOptions={pageSizeOptions}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
+      )}
+    </div>
   );
 }

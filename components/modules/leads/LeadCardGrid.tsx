@@ -5,7 +5,7 @@ import { APP_ROUTES } from "@/constants";
 import { cn, formatCurrencyInr } from "@/lib";
 import type { Lead } from "@/types";
 import { ClickToCallButton } from "@/components/shared";
-import { Button, Icon, StatusBadge } from "@/components/ui";
+import { Button, Icon, PaginationControls, StatusBadge, useClientPagination } from "@/components/ui";
 
 interface LeadCardGridProps {
   leads: Lead[];
@@ -24,9 +24,12 @@ export function LeadCardGrid({
   onOpenDrawer,
   onConvert,
 }: LeadCardGridProps) {
+  const pagination = useClientPagination(leads, 12);
+
   return (
-    <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-      {leads.map((lead) => {
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        {pagination.pageItems.map((lead) => {
         const selected = selectedIds.includes(lead.id);
         return (
           <article
@@ -111,6 +114,19 @@ export function LeadCardGrid({
           </article>
         );
       })}
+      </div>
+
+      <PaginationControls
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        totalPages={pagination.totalPages}
+        startItem={pagination.startItem}
+        endItem={pagination.endItem}
+        pageSizeOptions={[12, 24, 48]}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import type { AppNotification, Lead, PipelineStage } from "@/types";
+import { prisma } from "@/lib/server";
+import type { ActivityEntry, AppNotification, Lead, LeadAttachment, PipelineStage } from "@/types";
 import { assert, assertEqual, type VerificationSuite } from "../assertions";
 import type { TestContext } from "../config";
 import type { AuthenticatedClients } from "./01-auth-and-rbac";
@@ -214,6 +215,72 @@ export async function runLeadsLifecycleScenario(
     const imported = adminList.data?.find((l) => l.email === csvEmail);
     assert(imported, "Imported CSV lead must exist in GET /api/leads");
     ctx.createdLeadIds.push(imported.id);
+  });
+
+  await suite.runStep("03.4 Lead edit, notes, attachments & merged-lead exclusion work cleanly", async () => {
+    const patchRes = await clients.rahul.request<Lead>(`/api/leads/${rahulLead.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        city: "Mumbai",
+        gstOrPanRef: "37HB98876586568",
+        estimatedValueInr: 48000,
+      }),
+    });
+    assertEqual(patchRes.status, 200, "Lead PATCH edit must succeed (200)");
+    assertEqual(patchRes.data?.city, "Mumbai", "Updated city mismatch");
+
+    const noteRes = await clients.rahul.request<ActivityEntry>("/api/activities", {
+      method: "POST",
+      body: JSON.stringify({
+        entityType: "LEAD",
+        entityId: rahulLead.id,
+        kind: "NOTE",
+        title: "Qualification Note",
+        description: `${ctx.runTag} Verified GST threshold & fee estimate.`,
+      }),
+    });
+    assertEqual(noteRes.status, 201, "POST /api/activities for LEAD must succeed (201)");
+
+    const attRes = await clients.rahul.request<LeadAttachment>(`/api/leads/${rahulLead.id}/attachments`, {
+      method: "POST",
+      body: JSON.stringify({
+        name: `${ctx.runTag}_GST_Doc.pdf`,
+        category: "GST_CERT",
+        sizeLabel: "320 KB",
+      }),
+    });
+    assertEqual(attRes.status, 201, "Attachment metadata creation failed");
+
+    // Verify a merged duplicate lead is excluded from GET /api/leads
+    const dupRes = await clients.admin.request<Lead>("/api/leads", {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: `${ctx.runTag} Merged Duplicate`,
+        businessName: `${ctx.runTag} Dup LLP`,
+        email: `${ctx.runTag.toLowerCase()}.dup@taxbeam-test.in`,
+        phone: "+91 98666 11223",
+        serviceCategory: catalog.service.name,
+        source: catalog.source.code,
+        priority: "LOW",
+        temperature: "COLD",
+        stageId: newStage.id,
+        assignedToId: clients.rahulUser.id,
+      }),
+    });
+    assertEqual(dupRes.status, 201, "Duplicate candidate lead creation failed");
+    assert(dupRes.data, "Duplicate candidate missing");
+    ctx.createdLeadIds.push(dupRes.data.id);
+
+    await prisma.lead.update({
+      where: { id: dupRes.data.id },
+      data: { mergedIntoLeadId: rahulLead.id },
+    });
+
+    const rahulLeadsAfter = await clients.rahul.request<Lead[]>("/api/leads");
+    assert(
+      !(rahulLeadsAfter.data ?? []).some((l) => l.id === dupRes.data!.id),
+      "Merged duplicate lead must NOT appear in GET /api/leads",
+    );
   });
 
   return { rahulLead, unassignedLead, newStage };

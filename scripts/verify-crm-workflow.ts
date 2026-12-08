@@ -67,6 +67,9 @@ async function cleanupSyntheticTestRecords(ctx: TestContext): Promise<void> {
     ...(ctx.createdSubSourceIds.length > 0
       ? [prisma.leadSubSource.deleteMany({ where: { id: { in: ctx.createdSubSourceIds } } })]
       : []),
+    ...(ctx.createdSavedViewIds.length > 0
+      ? [prisma.savedLeadView.deleteMany({ where: { id: { in: ctx.createdSavedViewIds } } })]
+      : []),
     ...(ctx.createdSourceIds.length > 0
       ? [prisma.leadSource.deleteMany({ where: { id: { in: ctx.createdSourceIds } } })]
       : []),

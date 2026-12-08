@@ -11,30 +11,23 @@ import {
   sampleTrendPoint,
   type TerrainSurfaceGeometry,
 } from "@/lib";
-import type { CallTrendPeriod, DashboardOverviewData } from "@/types";
+import type { CallProviderTrendKey, CallTrendPeriod, DashboardOverviewData } from "@/types";
 import { Icon } from "@/components/ui";
 
 interface CallTerrainCardProps {
   callTrendsByPeriod: DashboardOverviewData["callTrendsByPeriod"];
+  callTrendsByProvider?: DashboardOverviewData["callTrendsByProvider"];
   connectedCallRate?: number;
   pipelineValueInr?: number;
 }
 
-type ProviderFilter = "ALL" | "ZOOM_PHONE" | "RINGCENTRAL";
-
 const PERIOD_OPTIONS: CallTrendPeriod[] = ["24h", "7d", "30d"];
 const DEFAULT_BEACON_X = 462;
 
-const PROVIDER_LABELS: Record<ProviderFilter, string> = {
+const PROVIDER_LABELS: Record<CallProviderTrendKey, string> = {
   ALL: "All Lines",
   ZOOM_PHONE: "Zoom",
   RINGCENTRAL: "RC",
-};
-
-const PROVIDER_SCALE: Record<ProviderFilter, number> = {
-  ALL: 1,
-  ZOOM_PHONE: 0.65,
-  RINGCENTRAL: 0.35,
 };
 
 const TerrainMeshSvg = memo(function TerrainMeshSvg({
@@ -93,12 +86,12 @@ const TerrainMeshSvg = memo(function TerrainMeshSvg({
 
 export function CallTerrainCard({
   callTrendsByPeriod,
-  connectedCallRate = 0,
+  callTrendsByProvider,
   pipelineValueInr = 0,
 }: CallTerrainCardProps) {
   const uid = useId().replace(/:/g, "");
   const [period, setPeriod] = useState<CallTrendPeriod>("7d");
-  const [provider, setProvider] = useState<ProviderFilter>("ALL");
+  const [provider, setProvider] = useState<CallProviderTrendKey>("ALL");
   const [displayX, setDisplayX] = useState<number>(DEFAULT_BEACON_X);
 
   const targetXRef = useRef<number>(DEFAULT_BEACON_X);
@@ -142,28 +135,24 @@ export function CallTerrainCard({
     PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
   const surface = useMemo(() => buildTerrainSurface(variant), [variant]);
 
-  const rawSeries = callTrendsByPeriod[period] ?? callTrendsByPeriod["7d"];
-  const scale = PROVIDER_SCALE[provider];
-  const series = useMemo(
-    () =>
-      rawSeries.map((pt) => ({
-        label: pt.label,
-        calls: Math.max(1, Math.round(pt.calls * scale)),
-        connected: Math.max(0, Math.round(pt.connected * scale)),
-      })),
-    [rawSeries, scale],
-  );
+  const series = useMemo(() => {
+    const providerSeries = callTrendsByProvider?.[provider]?.[period];
+    if (providerSeries && providerSeries.length > 0) {
+      return providerSeries;
+    }
+    return callTrendsByPeriod[period] ?? callTrendsByPeriod["7d"] ?? [];
+  }, [callTrendsByProvider, callTrendsByPeriod, period, provider]);
 
   const totals = useMemo(() => {
     const calls = series.reduce((acc, s) => acc + s.calls, 0);
     const connected = series.reduce((acc, s) => acc + s.connected, 0);
-    const rate = calls > 0 ? Math.round((connected / calls) * 100) : connectedCallRate;
+    const rate = calls > 0 ? Math.round((connected / calls) * 100) : 0;
     const peak = series.reduce(
       (best, cur) => (cur.calls > best.calls ? cur : best),
       series[0] ?? { label: "—", calls: 0, connected: 0 },
     );
     return { calls, connected, rate, peak };
-  }, [series, connectedCallRate]);
+  }, [series]);
 
   const pointX = displayX;
   const pointY = ridgeLineY(pointX, variant);
@@ -177,7 +166,7 @@ export function CallTerrainCard({
   const tooltipTopPct = placeCardAbove ? Math.max(18, beaconTopPct - 41) : Math.min(52, beaconTopPct + 7);
 
   const nextProvider = () => {
-    const order: ProviderFilter[] = ["ALL", "ZOOM_PHONE", "RINGCENTRAL"];
+    const order: CallProviderTrendKey[] = ["ALL", "ZOOM_PHONE", "RINGCENTRAL"];
     setProvider(order[(order.indexOf(provider) + 1) % order.length]);
     setTargetHover(DEFAULT_BEACON_X);
   };

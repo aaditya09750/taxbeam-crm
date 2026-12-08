@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_ROUTES, PORTAL_NAV_ITEMS } from "@/constants";
-import { useAuth } from "@/hooks";
-import { cn } from "@/lib";
+import { useAuth, useBrandingQuery } from "@/hooks";
+import { cn, isApiDataMode } from "@/lib";
 import { TaxBeamLogo } from "@/components/icons";
 import { NotificationBell } from "@/components/shared";
 import { Avatar, Icon } from "@/components/ui";
@@ -14,13 +14,17 @@ import { Container } from "../Container";
 export function PortalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, quickSwitchRole, logout } = useAuth();
+  const { data: branding } = useBrandingQuery();
 
   return (
     <div className="min-h-screen w-full bg-canvas text-ink flex flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
         <Container className="flex h-16 items-center justify-between gap-3">
           <Link href={APP_ROUTES.PORTAL}>
-            <TaxBeamLogo />
+            <TaxBeamLogo
+              brandName={branding?.companyName}
+              brandSubtitle={branding?.portalSubtitle || "Client Portal"}
+            />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1.5">
@@ -45,13 +49,15 @@ export function PortalShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => quickSwitchRole("SUPER_ADMIN")}
-              className="hidden sm:inline-flex h-9 items-center rounded-full border border-line-strong px-3 text-xs font-medium text-forest hover:bg-lime-tint"
-            >
-              Switch to CRM View
-            </button>
+            {!isApiDataMode && (
+              <button
+                type="button"
+                onClick={() => quickSwitchRole("SUPER_ADMIN")}
+                className="hidden sm:inline-flex h-9 items-center rounded-full border border-line-strong px-3 text-xs font-medium text-forest hover:bg-lime-tint"
+              >
+                Switch to CRM View
+              </button>
+            )}
             <NotificationBell portalOnly />
             <Avatar name={user?.name ?? "Client"} size="sm" />
             <button

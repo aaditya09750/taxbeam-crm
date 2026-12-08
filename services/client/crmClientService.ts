@@ -83,6 +83,7 @@ export const crmClientService = {
       pendingTasks: tasks.filter((t) => t.status !== "COMPLETED").length,
       overdueFollowUps,
       callsToday: calls.length,
+      totalCalls: calls.length,
       connectedCallRate,
       conversionRate,
       pipelineHealthScore,

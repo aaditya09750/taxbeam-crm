@@ -63,6 +63,7 @@ const EXEC_COLUMNS: DataColumn<ExecutiveActivityStat>[] = [
       <div className="flex justify-end">
         <TrendSparkline
           positive={row.overdueFollowUps === 0}
+          data={row.weeklyPulse}
           seed={row.callsMade + row.assignedLeads * 1.4}
           className="block h-7 w-24"
         />
@@ -122,6 +123,7 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
         <div className="order-1 sm:col-span-2 lg:order-2 lg:col-span-8 xl:col-span-1 min-w-0">
           <CallTerrainCard
             callTrendsByPeriod={summary.callTrendsByPeriod}
+            callTrendsByProvider={summary.callTrendsByProvider}
             connectedCallRate={summary.connectedCallRate}
             pipelineValueInr={summary.pipelineValueInr}
           />
@@ -169,6 +171,7 @@ export function DashboardContent({ initialData }: { initialData: DashboardOvervi
                 </div>
                 <TrendSparkline
                   positive={row.overdueFollowUps === 0}
+                  data={row.weeklyPulse}
                   seed={row.callsMade + row.assignedLeads * 1.4}
                   className="block h-6 w-20 shrink-0"
                 />

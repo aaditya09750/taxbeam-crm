@@ -132,5 +132,53 @@ export async function runAuthAndRbacScenario(
     }
   });
 
+  await suite.runStep("01.5 Admin creates user, tunes permissions, revokes & reactivates cleanly", async () => {
+    const tempEmail = `${ctx.runTag.toLowerCase()}.staff@taxbeam-test.in`;
+    const createRes = await admin.request<ManagedUser>("/api/users", {
+      method: "POST",
+      body: JSON.stringify({
+        name: `${ctx.runTag} Temp Staff`,
+        email: tempEmail,
+        phone: "+91 98111 77889",
+        role: "SALES_EXECUTIVE",
+      }),
+    });
+    assertEqual(createRes.status, 201, "Admin user creation must succeed (201)");
+    assert(createRes.data, "Created user missing");
+    const staffId = createRes.data.id;
+    ctx.createdUserIds.push(staffId);
+
+    const staffClient = new RoleHttpClient("TempStaff", ctx.baseUrl);
+    const loginRes = await staffClient.login(tempEmail, "TaxBeam@2026");
+    assertEqual(loginRes.status, 200, "Newly created staff user must sign in with temporary password");
+
+    const permRes = await admin.request<ManagedUser>(`/api/users/${staffId}/permissions`, {
+      method: "PATCH",
+      body: JSON.stringify({ permissions: ["dashboard", "leads"] }),
+    });
+    assertEqual(permRes.status, 200, "Permission update must succeed (200)");
+    assertEqual(permRes.data?.permissions.length, 2, "Updated permission set must persist");
+
+    const tasksBlocked = await staffClient.request("/api/tasks");
+    assertEqual(tasksBlocked.status, 403, "Removed module permission (tasks) must block access (403)");
+
+    const revokeRes = await admin.request(`/api/users/${staffId}/revoke`, {
+      method: "POST",
+      body: JSON.stringify({ reason: `${ctx.runTag} Verification suspension test` }),
+    });
+    assertEqual(revokeRes.status, 200, "Admin revoke user failed");
+
+    const meRevoked = await staffClient.request("/api/auth/me");
+    assertEqual(meRevoked.status, 403, "Revoked user live session must immediately receive 403");
+
+    const reactivateRes = await admin.request(`/api/users/${staffId}/reactivate`, {
+      method: "POST",
+    });
+    assertEqual(reactivateRes.status, 200, "Admin reactivate user failed");
+
+    const meRestored = await staffClient.request<AuthSessionUser>("/api/auth/me");
+    assertEqual(meRestored.status, 200, "Reactivated user session must resume cleanly (200)");
+  });
+
   return { admin, rahul, priya, kiran, adminUser, rahulUser, priyaUser, kiranUser };
 }

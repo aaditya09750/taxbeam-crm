@@ -21,7 +21,10 @@ export interface ExecutiveActivityStat {
   callsMade: number;
   tasksCompleted: number;
   overdueFollowUps: number;
+  weeklyPulse?: number[];
 }
+
+export type CallProviderTrendKey = "ALL" | "ZOOM_PHONE" | "RINGCENTRAL";
 
 export interface DashboardOverviewData {
   totalLeads: number;
@@ -30,6 +33,7 @@ export interface DashboardOverviewData {
   pendingTasks: number;
   overdueFollowUps: number;
   callsToday: number;
+  totalCalls: number;
   connectedCallRate: number;
   conversionRate: number;
   pipelineHealthScore: number;
@@ -38,4 +42,5 @@ export interface DashboardOverviewData {
   executiveStats: ExecutiveActivityStat[];
   weeklyCallTrend: { day: string; calls: number; connected: number }[];
   callTrendsByPeriod: Record<CallTrendPeriod, CallTrendPoint[]>;
+  callTrendsByProvider?: Record<CallProviderTrendKey, Record<CallTrendPeriod, CallTrendPoint[]>>;
 }

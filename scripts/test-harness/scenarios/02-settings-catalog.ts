@@ -1,7 +1,10 @@
 import type {
+  BrandSettings,
+  CallingConnection,
   LeadSourceConfig,
   LeadSubSourceConfig,
   PipelineStage,
+  SavedLeadView,
   ServiceCategoryConfig,
   TaxServiceConfig,
 } from "@/types";
@@ -108,6 +111,52 @@ export async function runSettingsAndCatalogScenario(
     notifyStage = stgRes.data;
     ctx.createdStageIds.push(notifyStage.id);
     assertEqual(notifyStage.notifyOnEntry, true, "Stage notifyOnEntry must be persisted true");
+
+    const viewRes = await clients.admin.request<SavedLeadView>("/api/leads/views", {
+      method: "POST",
+      body: JSON.stringify({
+        name: `${ctx.runTag} Hot View`,
+        quickFilter: "hot",
+        stageFilter: "all",
+        sourceFilter: source.code,
+        temperatureFilter: "HOT",
+      }),
+    });
+    assertEqual(viewRes.status, 201, "SavedLeadView creation failed");
+    if (viewRes.data) ctx.createdSavedViewIds.push(viewRes.data.id);
+  });
+
+  await suite.runStep("02.3 Branding settings & calling connections round-trip cleanly", async () => {
+    const origBrand = await clients.admin.request<BrandSettings>("/api/settings/branding");
+    assertEqual(origBrand.status, 200, "GET branding failed");
+    assert(origBrand.data, "Branding data missing");
+
+    const updatedBrand = await clients.admin.request<BrandSettings>("/api/settings/branding", {
+      method: "PATCH",
+      body: JSON.stringify({
+        ...origBrand.data,
+        companyName: `${origBrand.data.companyName} QA`,
+      }),
+    });
+    assertEqual(updatedBrand.status, 200, "PATCH branding failed");
+    assertEqual(updatedBrand.data?.companyName, `${origBrand.data.companyName} QA`, "Updated brand name mismatch");
+
+    // Restore original branding immediately
+    await clients.admin.request("/api/settings/branding", {
+      method: "PATCH",
+      body: JSON.stringify(origBrand.data),
+    });
+
+    const toggle1 = await clients.admin.request<CallingConnection[]>("/api/settings/calling", {
+      method: "PATCH",
+      body: JSON.stringify({ provider: "ZOOM_PHONE" }),
+    });
+    assertEqual(toggle1.status, 200, "Calling toggle failed");
+    // Toggle back to preserve initial workspace connection state
+    await clients.admin.request("/api/settings/calling", {
+      method: "PATCH",
+      body: JSON.stringify({ provider: "ZOOM_PHONE" }),
+    });
   });
 
   return { category, service, source, subSource, notifyStage };
