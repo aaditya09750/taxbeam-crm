@@ -6,7 +6,7 @@ import { useCallingConnectionsQuery } from "@/hooks";
 import { toast } from "@/lib";
 import { useDialerStore } from "@/stores";
 import type { CallingProvider, EntityType } from "@/types";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon, Tooltip } from "@/components/ui";
 
 interface ClickToCallButtonProps {
   entityType: EntityType;
@@ -38,15 +38,16 @@ export function ClickToCallButton({
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={handleCall}
-        title={`Call ${entityName} (${phoneNumber})`}
-        aria-label={`Call ${entityName}`}
-        className="grid size-10 shrink-0 place-items-center rounded-full border border-lime-ring/50 bg-lime text-ink transition-transform hover:scale-105 hover:bg-lime-hover"
-      >
-        <Icon name="phone-call" size={16} />
-      </button>
+      <Tooltip content={`Call ${entityName} (${phoneNumber})`}>
+        <button
+          type="button"
+          onClick={handleCall}
+          aria-label={`Call ${entityName}`}
+          className="grid size-10 shrink-0 place-items-center rounded-full border border-lime-ring/50 bg-lime text-ink transition-transform hover:scale-105 hover:bg-lime-hover"
+        >
+          <Icon name="phone-call" size={16} />
+        </button>
+      </Tooltip>
     );
   }
 

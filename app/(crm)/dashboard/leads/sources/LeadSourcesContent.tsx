@@ -31,6 +31,7 @@ import {
   SegmentTabs,
   StatusBadge,
   Switch,
+  Tooltip,
   type DataColumn,
 } from "@/components/ui";
 
@@ -208,12 +209,16 @@ export function LeadSourcesContent() {
       render: (row) => (
         <div className="flex items-center justify-end gap-1.5">
           <Switch checked={row.active} onChange={() => toggleLeadSource.mutateAsync(row.id)} />
-          <Button variant="outline" size="sm" onClick={() => openEditSource(row)} title="Edit source">
-            <Icon name="pencil" size={14} />
-          </Button>
-          <Button variant="danger" size="sm" onClick={() => deleteLeadSource.mutate(row.id)} title="Delete source">
-            <Icon name="trash" size={14} />
-          </Button>
+          <Tooltip content="Edit source">
+            <Button variant="outline" size="sm" onClick={() => openEditSource(row)}>
+              <Icon name="pencil" size={14} />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Delete source">
+            <Button variant="danger" size="sm" onClick={() => deleteLeadSource.mutate(row.id)}>
+              <Icon name="trash" size={14} />
+            </Button>
+          </Tooltip>
         </div>
       ),
     },

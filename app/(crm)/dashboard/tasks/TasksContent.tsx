@@ -18,6 +18,7 @@ import {
   SegmentTabs,
   Select,
   StatusBadge,
+  Tooltip,
   type DataColumn,
 } from "@/components/ui";
 
@@ -46,6 +47,13 @@ export function TasksContent() {
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"table" | "board">("table");
   const [createOpen, setCreateOpen] = useState(false);
+  const [boardLimits, setBoardLimits] = useState<Record<string, number>>({});
+
+  const INITIAL_BOARD_CARDS = 6;
+  const expandBoardCol = (key: string) =>
+    setBoardLimits((prev) => ({ ...prev, [key]: (prev[key] ?? INITIAL_BOARD_CARDS) + INITIAL_BOARD_CARDS }));
+  const collapseBoardCol = (key: string) =>
+    setBoardLimits((prev) => ({ ...prev, [key]: INITIAL_BOARD_CARDS }));
 
   const debounced = useDebounce(search, 250);
 
@@ -128,18 +136,21 @@ export function TasksContent() {
       render: (row) => (
         <div className="flex items-center justify-end gap-1.5">
           {row.status !== "COMPLETED" && (
-            <Button
-              variant="lime"
-              size="sm"
-              onClick={() => updateTaskStatus.mutate({ taskId: row.id, status: "COMPLETED" })}
-              title="Mark Completed"
-            >
-              <Icon name="check" size={14} />
-            </Button>
+            <Tooltip content="Mark Completed">
+              <Button
+                variant="lime"
+                size="sm"
+                onClick={() => updateTaskStatus.mutate({ taskId: row.id, status: "COMPLETED" })}
+              >
+                <Icon name="check" size={14} />
+              </Button>
+            </Tooltip>
           )}
-          <Button variant="danger" size="sm" onClick={() => deleteTask.mutate(row.id)} title="Delete task">
-            <Icon name="trash" size={14} />
-          </Button>
+          <Tooltip content="Delete task">
+            <Button variant="danger" size="sm" onClick={() => deleteTask.mutate(row.id)}>
+              <Icon name="trash" size={14} />
+            </Button>
+          </Tooltip>
         </div>
       ),
     },
@@ -272,27 +283,13 @@ export function TasksContent() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {BOARD_STATUSES.map((col) => {
             const colTasks = filtered.filter((t) => t.status === col.status);
-            if (isLoading && tasks.length === 0) {
-              return <ModuleSkeleton />;
-            }
-
-            if (isError && tasks.length === 0) {
-              return (
-                <EmptyState
-                  title="Unable to load tasks"
-                  description={error instanceof Error ? error.message : "Verify your session and retry."}
-                  icon="info"
-                  action={
-                    <Button variant="lime" onClick={() => refetch()}>
-                      Retry
-                    </Button>
-                  }
-                />
-              );
-            }
+            const colLimit = boardLimits[col.status] ?? INITIAL_BOARD_CARDS;
+            const visibleTasks = colTasks.slice(0, colLimit);
+            const remainingCount = Math.max(0, colTasks.length - visibleTasks.length);
+            const isExpanded = colLimit > INITIAL_BOARD_CARDS && colTasks.length > INITIAL_BOARD_CARDS;
 
             return (
-              <div key={col.status} className="rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5">
+              <div key={col.status} className="flex flex-col rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className={cn("size-2.5 rounded-full border border-forest/20", col.dot)} />
@@ -303,13 +300,13 @@ export function TasksContent() {
                   </span>
                 </div>
 
-                <div className="space-y-2.5 max-h-[540px] overflow-y-auto scrollbar-thin pr-1">
+                <div className="space-y-2.5">
                   {colTasks.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-line p-5 text-center text-xs text-muted">
                       No tasks in {col.label}
                     </p>
                   ) : (
-                    colTasks.map((task) => (
+                    visibleTasks.map((task) => (
                       <div
                         key={task.id}
                         className="rounded-2xl border border-line bg-surface p-3.5 shadow-[var(--shadow-card)] space-y-2"
@@ -328,6 +325,7 @@ export function TasksContent() {
                           <span>{formatIstDateTime(task.dueDate)}</span>
                         </div>
                         <Select
+                          size="sm"
                           value={task.status}
                           onChange={(val) => updateTaskStatus.mutate({ taskId: task.id, status: val as TaskStatus })}
                           options={BOARD_STATUSES.map((s) => ({ value: s.status, label: s.label }))}
@@ -336,6 +334,32 @@ export function TasksContent() {
                     ))
                   )}
                 </div>
+
+                {(remainingCount > 0 || isExpanded) && (
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                    {remainingCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => expandBoardCol(col.status)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-forest transition-colors hover:border-lime-ring hover:bg-lime-tint"
+                      >
+                        <Icon name="plus" size={12} />
+                        <span>View More ({remainingCount} more)</span>
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-muted px-1">All {colTasks.length} shown</span>
+                    )}
+                    {isExpanded && (
+                      <button
+                        type="button"
+                        onClick={() => collapseBoardCol(col.status)}
+                        className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-muted hover:bg-surface hover:text-ink"
+                      >
+                        Show Less
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

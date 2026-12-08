@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn } from "@/lib";
 import type { StageDistributionItem } from "@/types";
-import { Icon } from "@/components/ui";
+import { Icon, Tooltip } from "@/components/ui";
 
 interface PipelinePillarsCardProps {
   items: StageDistributionItem[];
@@ -102,20 +102,20 @@ export function PipelinePillarsCard({ items, overdueFollowUps, totalLeads }: Pip
           {stageChips.map((stage) => {
             const active = selectedStageId === stage.stageId;
             return (
-              <button
-                key={stage.stageId}
-                type="button"
-                title={`${stage.stageName} (${stage.count})`}
-                onClick={() => setSelectedStageId(active ? "all" : stage.stageId)}
-                className={cn(
-                  "grid h-9 min-w-9 shrink-0 place-items-center rounded-full border px-2.5 text-[11px] tabular-metrics transition-all",
-                  active
-                    ? "border-lime-ring bg-lime text-ink font-medium"
-                    : "border-transparent bg-surface-muted/75 text-muted hover:border-line-strong hover:text-ink",
-                )}
-              >
-                {stage.stageName.slice(0, 3)}
-              </button>
+              <Tooltip key={stage.stageId} content={`${stage.stageName} (${stage.count})`}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStageId(active ? "all" : stage.stageId)}
+                  className={cn(
+                    "grid h-9 min-w-9 shrink-0 place-items-center rounded-full border px-2.5 text-[11px] tabular-metrics transition-all",
+                    active
+                      ? "border-lime-ring bg-lime text-ink font-medium"
+                      : "border-transparent bg-surface-muted/75 text-muted hover:border-line-strong hover:text-ink",
+                  )}
+                >
+                  {stage.stageName.slice(0, 3)}
+                </button>
+              </Tooltip>
             );
           })}
         </div>

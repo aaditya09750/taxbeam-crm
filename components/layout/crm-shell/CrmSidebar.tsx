@@ -8,7 +8,7 @@ import { useBrandingQuery, useCallsQuery, useFollowUpsQuery, useNotificationsQue
 import { cn } from "@/lib";
 import { useSessionStore, useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
-import { Avatar, Icon } from "@/components/ui";
+import { Avatar, Icon, Tooltip } from "@/components/ui";
 
 const GROUPS: ("CORE" | "MANAGEMENT" | "WORKSPACE")[] = ["CORE", "MANAGEMENT", "WORKSPACE"];
 
@@ -156,32 +156,39 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
                   }
 
                   return (
-                    <Link
+                    <Tooltip
                       key={item.href}
-                      href={item.href}
-                      onClick={onNavigate}
-                      title={collapsed ? item.label : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center justify-between gap-2.5 rounded-full px-3.5 text-sm transition-all",
-                        active
-                          ? "border border-forest/15 bg-lime-tint font-medium text-ink shadow-xs"
-                          : "border border-transparent text-ink-soft hover:bg-surface-muted hover:text-ink",
-                        collapsed && "justify-center px-0",
-                      )}
+                      content={item.label}
+                      side="right"
+                      disabled={!collapsed}
+                      className="w-full"
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        {active && !collapsed && (
-                          <span className="size-2 shrink-0 rounded-full bg-lime border border-forest/30" />
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        aria-label={collapsed ? item.label : undefined}
+                        className={cn(
+                          "flex w-full min-h-11 items-center justify-between gap-2.5 rounded-full px-3.5 text-sm transition-all",
+                          active
+                            ? "border border-forest/15 bg-lime-tint font-medium text-ink shadow-xs"
+                            : "border border-transparent text-ink-soft hover:bg-surface-muted hover:text-ink",
+                          collapsed && "justify-center px-0",
                         )}
-                        <Icon name={item.icon} size={17} className={active ? "text-forest" : "text-muted"} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </span>
-                      {!collapsed && count > 0 && (
-                        <span className="rounded-full bg-surface border border-line px-2 py-0.5 text-[11px] font-medium text-ink tabular-metrics">
-                          {count}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          {active && !collapsed && (
+                            <span className="size-2 shrink-0 rounded-full bg-lime border border-forest/30" />
+                          )}
+                          <Icon name={item.icon} size={17} className={active ? "text-forest" : "text-muted"} />
+                          {!collapsed && <span className="truncate">{item.label}</span>}
                         </span>
-                      )}
-                    </Link>
+                        {!collapsed && count > 0 && (
+                          <span className="rounded-full bg-surface border border-line px-2 py-0.5 text-[11px] font-medium text-ink tabular-metrics">
+                            {count}
+                          </span>
+                        )}
+                      </Link>
+                    </Tooltip>
                   );
                 })}
               </div>

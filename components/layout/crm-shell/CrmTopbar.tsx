@@ -7,7 +7,7 @@ import { isApiDataMode } from "@/lib";
 import { useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
 import { NotificationBell } from "@/components/shared";
-import { Avatar, Button, Icon } from "@/components/ui";
+import { Avatar, Button, Icon, Tooltip } from "@/components/ui";
 
 export function CrmTopbar() {
   const { user, quickSwitchRole, logout } = useAuth();
@@ -80,30 +80,33 @@ export function CrmTopbar() {
       {/* Right: Unified LMS Alert Chips + Role Preview + Bell + Settings + Logout */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <div className="hidden 2xl:flex items-center gap-1.5">
-          <Link
-            href={APP_ROUTES.TASKS}
-            title="Pending tasks"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 text-[11px] font-medium text-ink tabular-metrics hover:border-lime-ring"
-          >
-            <Icon name="check-square" size={13} className="text-forest" />
-            <span>{pendingTasks}</span>
-          </Link>
-          <Link
-            href={APP_ROUTES.FOLLOW_UPS}
-            title="Overdue follow-ups"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
-          >
-            <Icon name="calendar-clock" size={13} />
-            <span>{overdueFollowUps}</span>
-          </Link>
-          <Link
-            href={APP_ROUTES.CALLS}
-            title="Missed calls requiring callback"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
-          >
-            <Icon name="phone-missed" size={13} />
-            <span>{missedCalls}</span>
-          </Link>
+          <Tooltip content="Pending tasks" side="bottom">
+            <Link
+              href={APP_ROUTES.TASKS}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-muted px-2.5 text-[11px] font-medium text-ink tabular-metrics hover:border-lime-ring"
+            >
+              <Icon name="check-square" size={13} className="text-forest" />
+              <span>{pendingTasks}</span>
+            </Link>
+          </Tooltip>
+          <Tooltip content="Overdue follow-ups" side="bottom">
+            <Link
+              href={APP_ROUTES.FOLLOW_UPS}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
+            >
+              <Icon name="calendar-clock" size={13} />
+              <span>{overdueFollowUps}</span>
+            </Link>
+          </Tooltip>
+          <Tooltip content="Missed calls requiring callback" side="bottom">
+            <Link
+              href={APP_ROUTES.CALLS}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-coral/30 bg-coral-soft/70 px-2.5 text-[11px] font-medium text-danger tabular-metrics hover:border-danger/60"
+            >
+              <Icon name="phone-missed" size={13} />
+              <span>{missedCalls}</span>
+            </Link>
+          </Tooltip>
         </div>
 
         {!isApiDataMode && (
@@ -133,26 +136,29 @@ export function CrmTopbar() {
         <NotificationBell />
 
         {user?.role === "SUPER_ADMIN" && (
-          <Link
-            href={APP_ROUTES.SETTINGS}
-            aria-label="Settings"
-            className="hidden sm:grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
-          >
-            <Icon name="settings" size={17} />
-          </Link>
+          <Tooltip content="Workspace settings" side="bottom">
+            <Link
+              href={APP_ROUTES.SETTINGS}
+              aria-label="Settings"
+              className="hidden sm:grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft hover:border-lime-ring hover:bg-surface-muted"
+            >
+              <Icon name="settings" size={17} />
+            </Link>
+          </Tooltip>
         )}
 
         <Avatar name={user?.name ?? "Tax Beam"} size="sm" />
 
-        <button
-          type="button"
-          onClick={logout}
-          aria-label="Sign out"
-          title="Sign out"
-          className="grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft hover:border-danger/40 hover:bg-danger-soft hover:text-danger"
-        >
-          <Icon name="logout" size={16} />
-        </button>
+        <Tooltip content="Sign out" side="bottom">
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Sign out"
+            className="grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft hover:border-danger/40 hover:bg-danger-soft hover:text-danger"
+          >
+            <Icon name="logout" size={16} />
+          </button>
+        </Tooltip>
       </div>
     </header>
   );

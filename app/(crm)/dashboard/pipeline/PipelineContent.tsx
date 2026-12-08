@@ -29,6 +29,7 @@ import {
   SegmentTabs,
   Select,
   StatusBadge,
+  Tooltip,
 } from "@/components/ui";
 
 const TEMPERATURE_COLUMNS: Array<{ key: LeadTemperature; label: string; dotClass: string }> = [
@@ -65,6 +66,13 @@ export function PipelineContent() {
   const [quickStageOpen, setQuickStageOpen] = useState(false);
   const [quickStageName, setQuickStageName] = useState("");
   const [quickStageError, setQuickStageError] = useState<string | null>(null);
+  const [columnLimits, setColumnLimits] = useState<Record<string, number>>({});
+
+  const INITIAL_COLUMN_CARDS = 6;
+  const expandColumn = (key: string) =>
+    setColumnLimits((prev) => ({ ...prev, [key]: (prev[key] ?? INITIAL_COLUMN_CARDS) + INITIAL_COLUMN_CARDS }));
+  const collapseColumn = (key: string) =>
+    setColumnLimits((prev) => ({ ...prev, [key]: INITIAL_COLUMN_CARDS }));
 
   const debouncedQuery = useDebounce(search, 250);
 
@@ -279,6 +287,11 @@ export function PipelineContent() {
             }))
         ).map((col) => {
           const colTotal = col.items.reduce((acc, item) => acc + (item.estimatedValueInr ?? 0), 0);
+          const colLimit = columnLimits[col.key] ?? INITIAL_COLUMN_CARDS;
+          const visibleItems = col.items.slice(0, colLimit);
+          const remainingCount = Math.max(0, col.items.length - visibleItems.length);
+          const isExpanded = colLimit > INITIAL_COLUMN_CARDS && col.items.length > INITIAL_COLUMN_CARDS;
+
           return (
             <div
               key={col.key}
@@ -311,13 +324,13 @@ export function PipelineContent() {
                 </span>
               </div>
 
-              <div className="space-y-2.5 max-h-[600px] overflow-y-auto scrollbar-thin pr-1">
+              <div className="space-y-2.5">
                 {col.items.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-line p-6 text-center text-xs text-muted">
                     Drop lead card here or switch filter
                   </div>
                 ) : (
-                  col.items.map((lead) => (
+                  visibleItems.map((lead) => (
                     <div
                       key={lead.id}
                       draggable
@@ -368,31 +381,61 @@ export function PipelineContent() {
                         <div className="min-w-0 flex-1">
                           {viewMode === "stage" ? (
                             <Select
+                              size="sm"
                               value={lead.stageId}
                               onChange={(toStageId) => handleStageChange(lead, toStageId)}
                               options={leadStages.map((s) => ({ value: s.id, label: s.name }))}
                             />
                           ) : (
                             <Select
+                              size="sm"
                               value={lead.temperature}
                               onChange={(val) => handleTemperatureChange(lead, val as LeadTemperature)}
                               options={TEMPERATURE_COLUMNS.map((t) => ({ value: t.key, label: t.label }))}
                             />
                           )}
                         </div>
-                        <button
-                          type="button"
-                          title="Schedule Follow-Up"
-                          onClick={() => setFollowUpTarget(lead)}
-                          className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface-muted text-ink-soft hover:border-lime-ring hover:bg-lime-tint"
-                        >
-                          <Icon name="calendar-clock" size={15} />
-                        </button>
+                        <Tooltip content="Schedule Follow-Up">
+                          <button
+                            type="button"
+                            onClick={() => setFollowUpTarget(lead)}
+                            aria-label={`Schedule follow-up for ${lead.fullName}`}
+                            className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface-muted text-ink-soft hover:border-lime-ring hover:bg-lime-tint"
+                          >
+                            <Icon name="calendar-clock" size={15} />
+                          </button>
+                        </Tooltip>
                       </div>
                     </div>
                   ))
                 )}
               </div>
+
+              {(remainingCount > 0 || isExpanded) && (
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+                  {remainingCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => expandColumn(col.key)}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-forest transition-colors hover:border-lime-ring hover:bg-lime-tint"
+                    >
+                      <Icon name="plus" size={12} />
+                      <span>View More ({remainingCount} more)</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-muted px-1">All {col.items.length} shown</span>
+                  )}
+                  {isExpanded && (
+                    <button
+                      type="button"
+                      onClick={() => collapseColumn(col.key)}
+                      className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-muted hover:bg-surface hover:text-ink"
+                    >
+                      Show Less
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

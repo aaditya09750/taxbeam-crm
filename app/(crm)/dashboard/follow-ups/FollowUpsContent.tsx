@@ -22,6 +22,7 @@ import {
   SegmentTabs,
   Select,
   StatusBadge,
+  Tooltip,
   type DataColumn,
 } from "@/components/ui";
 
@@ -170,23 +171,26 @@ export function FollowUpsContent() {
               <Button variant="lime" size="sm" onClick={() => setCompletingItem(row)}>
                 Complete
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                title="Reschedule follow-up"
-                onClick={() => {
-                  setRescheduleItem(row);
-                  setNewScheduleDate("");
-                  setRescheduleError(null);
-                }}
-              >
-                <Icon name="calendar-clock" size={14} />
-              </Button>
+              <Tooltip content="Reschedule follow-up">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setRescheduleItem(row);
+                    setNewScheduleDate("");
+                    setRescheduleError(null);
+                  }}
+                >
+                  <Icon name="calendar-clock" size={14} />
+                </Button>
+              </Tooltip>
             </>
           )}
-          <Button variant="danger" size="sm" title="Remove follow-up" onClick={() => deleteFollowUp.mutate(row.id)}>
-            <Icon name="trash" size={14} />
-          </Button>
+          <Tooltip content="Remove follow-up">
+            <Button variant="danger" size="sm" onClick={() => deleteFollowUp.mutate(row.id)}>
+              <Icon name="trash" size={14} />
+            </Button>
+          </Tooltip>
           <ClickToCallButton
             entityType={row.entityType}
             entityId={row.entityId}

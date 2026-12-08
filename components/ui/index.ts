@@ -13,5 +13,6 @@ export * from "./SegmentTabs";
 export * from "./EmptyState";
 export * from "./SkeletonLoader";
 export * from "./Avatar";
+export * from "./Tooltip";
 export * from "./form";
 export * from "./data-table";

@@ -12,7 +12,7 @@ import {
   type TerrainSurfaceGeometry,
 } from "@/lib";
 import type { CallProviderTrendKey, CallTrendPeriod, DashboardOverviewData } from "@/types";
-import { Icon } from "@/components/ui";
+import { Icon, Tooltip } from "@/components/ui";
 
 interface CallTerrainCardProps {
   callTrendsByPeriod: DashboardOverviewData["callTrendsByPeriod"];
@@ -246,16 +246,17 @@ export function CallTerrainCard({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={nextProvider}
-            title="Switch calling line"
-            className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-line-strong/80 bg-surface-muted/90 px-3 text-xs font-medium text-ink-soft transition-colors hover:border-lime-ring hover:bg-lime-tint"
-          >
-            <Icon name="phone-call" size={13} className="text-olive-stroke" />
-            <span>{PROVIDER_LABELS[provider]}</span>
-            <Icon name="chevron-down" size={13} className="text-muted" />
-          </button>
+          <Tooltip content="Switch calling line (All / Zoom / RingCentral)" side="bottom">
+            <button
+              type="button"
+              onClick={nextProvider}
+              className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full border border-line-strong/80 bg-surface-muted/90 px-3 text-xs font-medium text-ink-soft transition-colors hover:border-lime-ring hover:bg-lime-tint"
+            >
+              <Icon name="phone-call" size={13} className="text-olive-stroke" />
+              <span>{PROVIDER_LABELS[provider]}</span>
+              <Icon name="chevron-down" size={13} className="text-muted" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

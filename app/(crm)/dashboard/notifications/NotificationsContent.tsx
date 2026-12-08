@@ -15,6 +15,7 @@ export function NotificationsContent() {
   const { markNotificationRead, markAllNotificationsRead, syncOverdueReminders } = useOperationsSuiteMutations();
 
   const [filterTab, setFilterTab] = useState("all");
+  const [visibleLimit, setVisibleLimit] = useState(6);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
@@ -90,7 +91,10 @@ export function NotificationsContent() {
 
       <SegmentTabs
         value={filterTab}
-        onChange={setFilterTab}
+        onChange={(val) => {
+          setFilterTab(val);
+          setVisibleLimit(6);
+        }}
         options={[
           { value: "all", label: `All (${notifications.length})` },
           { value: "unread", label: `Unread (${unreadCount})` },
@@ -107,7 +111,7 @@ export function NotificationsContent() {
         />
       ) : (
         <div className="space-y-2.5">
-          {filtered.map((item) => {
+          {filtered.slice(0, visibleLimit).map((item) => {
             const href =
               item.entityType === "LEAD" && item.entityId
                 ? `${APP_ROUTES.LEADS}/${item.entityId}`
@@ -150,6 +154,27 @@ export function NotificationsContent() {
               </div>
             );
           })}
+
+          {filtered.length > 6 && (
+            <div className="flex items-center justify-center gap-3 pt-2">
+              {visibleLimit < filtered.length && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setVisibleLimit((prev) => prev + 6)}
+                >
+                  <Icon name="plus" size={14} />
+                  <span>View More ({filtered.length - visibleLimit} remaining)</span>
+                </Button>
+              )}
+              {visibleLimit > 6 && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setVisibleLimit(6)}>
+                  Show Less
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

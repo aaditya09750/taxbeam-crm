@@ -19,6 +19,7 @@ import {
   SegmentTabs,
   Select,
   StatusBadge,
+  Tooltip,
   type DataColumn,
 } from "@/components/ui";
 
@@ -185,14 +186,15 @@ export function CallsContent() {
         const playing = playingCallId === row.id;
         return (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPlayingCallId(playing ? null : row.id)}
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-lime-ring bg-lime-tint text-forest hover:bg-lime"
-              title={playing ? "Pause playback" : "Play call recording"}
-            >
-              <Icon name={playing ? "pause" : "play"} size={13} />
-            </button>
+            <Tooltip content={playing ? "Pause playback" : "Play call recording"}>
+              <button
+                type="button"
+                onClick={() => setPlayingCallId(playing ? null : row.id)}
+                className="grid size-8 shrink-0 place-items-center rounded-full border border-lime-ring bg-lime-tint text-forest hover:bg-lime"
+              >
+                <Icon name={playing ? "pause" : "play"} size={13} />
+              </button>
+            </Tooltip>
             <div className="w-20">
               <div className="h-1.5 rounded-full bg-surface-muted overflow-hidden">
                 <div className={playing ? "h-full w-3/4 bg-forest transition-all" : "h-full w-1/3 bg-lime-ring"} />
@@ -216,9 +218,11 @@ export function CallsContent() {
               Convert to Lead
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => setEditingCall(row)} title="Edit call notes">
-            <Icon name="pencil" size={14} />
-          </Button>
+          <Tooltip content="Edit call notes">
+            <Button variant="outline" size="sm" onClick={() => setEditingCall(row)}>
+              <Icon name="pencil" size={14} />
+            </Button>
+          </Tooltip>
           <ClickToCallButton
             entityType={row.entityType}
             entityId={row.entityId}

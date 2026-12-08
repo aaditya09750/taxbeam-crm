@@ -6,7 +6,7 @@ import { APP_ROUTES } from "@/constants";
 import { useDismiss, useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
 import { useSessionStore } from "@/stores";
-import { Icon } from "@/components/ui";
+import { Icon, Tooltip } from "@/components/ui";
 
 export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -32,22 +32,24 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label="Open notifications"
-        className={cn(
-          "relative grid size-10 sm:size-11 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft transition-colors hover:border-lime-ring hover:bg-surface-muted",
-          open && "border-lime-ring bg-lime-tint text-forest",
-        )}
-      >
-        <Icon name="bell" size={18} />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid min-w-5 h-5 place-items-center rounded-full bg-lime px-1 text-[10px] font-semibold text-ink border border-forest/20 tabular-metrics">
-            {unreadCount}
-          </span>
-        )}
-      </button>
+      <Tooltip content="Notifications" side="bottom" disabled={open}>
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-label="Open notifications"
+          className={cn(
+            "relative grid size-10 sm:size-11 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft transition-colors hover:border-lime-ring hover:bg-surface-muted",
+            open && "border-lime-ring bg-lime-tint text-forest",
+          )}
+        >
+          <Icon name="bell" size={18} />
+          {unreadCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-5 h-5 place-items-center rounded-full bg-lime px-1 text-[10px] font-semibold text-ink border border-forest/20 tabular-metrics">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+      </Tooltip>
 
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-1.5rem)] max-w-sm overflow-hidden rounded-[22px] border border-line-strong bg-surface p-3 shadow-[var(--shadow-float)]">

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLeadMutations, useOperationsSuiteMutations, useStagesQuery } from "@/hooks";
 import type { PipelineStage } from "@/types";
-import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch } from "@/components/ui";
+import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch, Tooltip } from "@/components/ui";
 
 const TONE_OPTIONS: Array<{ value: PipelineStage["colorTone"]; label: string }> = [
   { value: "lime", label: "Lime (Primary)" },
@@ -100,36 +100,37 @@ export function PipelineStagesPanel() {
               {st.notifyOnEntry && <StatusBadge label="Email Notify" tone="neutral" dot={false} />}
             </div>
             <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={idx === 0}
-                onClick={() => reorderStage.mutate({ stageId: st.id, direction: "up" })}
-                title="Move stage up"
-              >
-                <Icon name="arrow-up" size={14} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={idx === items.length - 1}
-                onClick={() => reorderStage.mutate({ stageId: st.id, direction: "down" })}
-                title="Move stage down"
-              >
-                <Icon name="arrow-down" size={14} />
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => openEditStage(st)} title="Edit stage">
-                <Icon name="pencil" size={14} />
-              </Button>
-              {!st.isDefault && !st.isTerminalWon && !st.isTerminalLost && (
+              <Tooltip content="Move stage up" disabled={idx === 0}>
                 <Button
-                  variant="danger"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => deleteStage.mutate(st.id)}
-                  title="Delete custom stage"
+                  disabled={idx === 0}
+                  onClick={() => reorderStage.mutate({ stageId: st.id, direction: "up" })}
                 >
-                  <Icon name="trash" size={14} />
+                  <Icon name="arrow-up" size={14} />
                 </Button>
+              </Tooltip>
+              <Tooltip content="Move stage down" disabled={idx === items.length - 1}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={idx === items.length - 1}
+                  onClick={() => reorderStage.mutate({ stageId: st.id, direction: "down" })}
+                >
+                  <Icon name="arrow-down" size={14} />
+                </Button>
+              </Tooltip>
+              <Tooltip content="Edit stage">
+                <Button variant="outline" size="sm" onClick={() => openEditStage(st)}>
+                  <Icon name="pencil" size={14} />
+                </Button>
+              </Tooltip>
+              {!st.isDefault && !st.isTerminalWon && !st.isTerminalLost && (
+                <Tooltip content="Delete custom stage">
+                  <Button variant="danger" size="sm" onClick={() => deleteStage.mutate(st.id)}>
+                    <Icon name="trash" size={14} />
+                  </Button>
+                </Tooltip>
               )}
             </div>
           </div>

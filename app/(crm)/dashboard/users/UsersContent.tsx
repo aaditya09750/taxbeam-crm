@@ -23,6 +23,7 @@ import {
   StatusBadge,
   Switch,
   Textarea,
+  Tooltip,
   type DataColumn,
 } from "@/components/ui";
 
@@ -146,9 +147,11 @@ export function UsersContent() {
             <span>Permissions</span>
           </Button>
           {row.role !== "SUPER_ADMIN" && (
-            <Button variant="danger" size="sm" onClick={() => setRevokeTarget(row)} title="Suspend account">
-              <Icon name="ban" size={14} />
-            </Button>
+            <Tooltip content="Suspend account">
+              <Button variant="danger" size="sm" onClick={() => setRevokeTarget(row)}>
+                <Icon name="ban" size={14} />
+              </Button>
+            </Tooltip>
           )}
         </div>
       ),

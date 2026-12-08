@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { cn } from "@/lib";
 import { Icon } from "../Icon";
+import { Select } from "../Select";
+import { Tooltip } from "../Tooltip";
 
 export interface PaginationState<T> {
   page: number;
@@ -17,9 +19,12 @@ export interface PaginationState<T> {
 }
 
 /**
- * Computes clamped slice & page bounds without side-effect state sync issues.
+ * Computes clamped slice & page bounds cleanly without state-sync effects.
  */
-export function useClientPagination<T>(items: T[], defaultPageSize = 10): PaginationState<T> {
+export function useClientPagination<T>(
+  items: T[],
+  defaultPageSize = 10,
+): PaginationState<T> {
   const [page, setPageRaw] = useState(1);
   const [pageSize, setPageSizeRaw] = useState(defaultPageSize);
 
@@ -28,7 +33,10 @@ export function useClientPagination<T>(items: T[], defaultPageSize = 10): Pagina
   const safePage = Math.min(Math.max(1, page), totalPages);
   const startIndex = (safePage - 1) * pageSize;
 
-  const pageItems = useMemo(() => items.slice(startIndex, startIndex + pageSize), [items, startIndex, pageSize]);
+  const pageItems = useMemo(
+    () => items.slice(startIndex, startIndex + pageSize),
+    [items, startIndex, pageSize],
+  );
 
   const setPage = (next: number) => {
     setPageRaw(Math.min(Math.max(1, next), totalPages));
@@ -65,17 +73,16 @@ interface PaginationControlsProps {
 }
 
 function buildPageNumbers(current: number, total: number): Array<number | "ellipsis"> {
-  if (total <= 7) {
+  if (total <= 5) {
     return Array.from({ length: total }, (_, i) => i + 1);
   }
-  const pages: Array<number | "ellipsis"> = [1];
-  const left = Math.max(2, current - 1);
-  const right = Math.min(total - 1, current + 1);
-  if (left > 2) pages.push("ellipsis");
-  for (let p = left; p <= right; p += 1) pages.push(p);
-  if (right < total - 1) pages.push("ellipsis");
-  pages.push(total);
-  return pages;
+  if (current <= 2) {
+    return [1, 2, "ellipsis", total];
+  }
+  if (current >= total - 1) {
+    return [1, "ellipsis", total - 1, total];
+  }
+  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
 }
 
 export function PaginationControls({
@@ -95,46 +102,61 @@ export function PaginationControls({
   }
 
   const pageTokens = buildPageNumbers(page, totalPages);
+  const rowSizeOptions = pageSizeOptions.map((opt) => ({
+    value: String(opt),
+    label: `${opt} / page`,
+  }));
 
   return (
-    <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-[22px] border border-line bg-surface px-4 py-3 text-xs shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
+      {/* Left summary + Custom Rows Selector */}
       <div className="flex flex-wrap items-center gap-3 text-muted tabular-metrics">
         <span>
-          Showing{" "}
-          <strong className="font-medium text-ink">
-            {startItem}–{endItem}
-          </strong>{" "}
-          of <strong className="font-medium text-ink">{totalItems}</strong>
+          Showing <strong className="font-medium text-ink">{startItem}–{endItem}</strong> of{" "}
+          <strong className="font-medium text-ink">{totalItems}</strong>
         </span>
 
-        <label className="inline-flex items-center gap-1.5">
-          <span>Rows:</span>
-          <select
-            aria-label="Rows per page"
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-8 rounded-full border border-line-strong bg-surface-muted px-2.5 text-xs font-medium text-ink focus:border-lime-ring focus:outline-none"
-          >
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt} / page
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex items-center gap-2">
+          <span>Rows</span>
+          <div className="w-[108px]">
+            <Select
+              size="sm"
+              pill
+              menuPlacement="auto"
+              ariaLabel="Rows per page"
+              value={String(pageSize)}
+              onChange={(val) => onPageSizeChange(Number(val))}
+              options={rowSizeOptions}
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onPageChange(page - 1)}
-          disabled={page <= 1}
-          aria-label="Previous page"
-          className="inline-flex h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-45"
-        >
-          <Icon name="chevron-left" size={14} />
-          <span className="hidden sm:inline">Prev</span>
-        </button>
+      {/* Right Compact Pagination Strip */}
+      <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+        <Tooltip content="First page" disabled={page <= 1}>
+          <button
+            type="button"
+            onClick={() => onPageChange(1)}
+            disabled={page <= 1}
+            aria-label="First page"
+            className="grid size-9 place-items-center rounded-[12px] border border-line-strong bg-surface text-ink transition-colors hover:border-lime-ring hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Icon name="chevrons-left" size={14} />
+          </button>
+        </Tooltip>
+
+        <Tooltip content="Previous page" disabled={page <= 1}>
+          <button
+            type="button"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            aria-label="Previous page"
+            className="grid size-9 place-items-center rounded-[12px] border border-line-strong bg-surface text-ink transition-colors hover:border-lime-ring hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Icon name="chevron-left" size={14} />
+          </button>
+        </Tooltip>
 
         {pageTokens.map((token, idx) =>
           token === "ellipsis" ? (
@@ -148,10 +170,10 @@ export function PaginationControls({
               onClick={() => onPageChange(token)}
               aria-current={token === page ? "page" : undefined}
               className={cn(
-                "grid h-8 min-w-8 place-items-center rounded-full border px-2 text-xs tabular-metrics transition-colors",
+                "grid size-9 place-items-center rounded-[12px] border text-xs tabular-metrics transition-all",
                 token === page
-                  ? "border-lime-ring bg-lime font-semibold text-ink"
-                  : "border-line bg-surface-muted/70 text-ink-soft hover:border-line-strong hover:text-ink",
+                  ? "border-lime-ring bg-lime font-semibold text-ink shadow-2xs"
+                  : "border-line bg-surface-muted/60 text-ink-soft hover:border-line-strong hover:bg-surface hover:text-ink",
               )}
             >
               {token}
@@ -159,16 +181,29 @@ export function PaginationControls({
           ),
         )}
 
-        <button
-          type="button"
-          onClick={() => onPageChange(page + 1)}
-          disabled={page >= totalPages}
-          aria-label="Next page"
-          className="inline-flex h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-45"
-        >
-          <span className="hidden sm:inline">Next</span>
-          <Icon name="chevron-right" size={14} />
-        </button>
+        <Tooltip content="Next page" disabled={page >= totalPages}>
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= totalPages}
+            aria-label="Next page"
+            className="grid size-9 place-items-center rounded-[12px] border border-line-strong bg-surface text-ink transition-colors hover:border-lime-ring hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Icon name="chevron-right" size={14} />
+          </button>
+        </Tooltip>
+
+        <Tooltip content="Last page" disabled={page >= totalPages}>
+          <button
+            type="button"
+            onClick={() => onPageChange(totalPages)}
+            disabled={page >= totalPages}
+            aria-label="Last page"
+            className="grid size-9 place-items-center rounded-[12px] border border-line-strong bg-surface text-ink transition-colors hover:border-lime-ring hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Icon name="chevrons-right" size={14} />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

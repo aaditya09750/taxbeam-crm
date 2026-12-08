@@ -12,7 +12,7 @@ import {
   type TaxServiceFormValues,
 } from "@/lib/validations";
 import type { ServiceCategoryConfig, TaxServiceConfig } from "@/types";
-import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch } from "@/components/ui";
+import { Button, FormField, Icon, Input, Modal, Select, StatusBadge, Switch, Tooltip } from "@/components/ui";
 
 export function CategoriesServicesPanel() {
   const { data: categories = [] } = useServiceCategoriesQuery();
@@ -120,35 +120,36 @@ export function CategoriesServicesPanel() {
 
                   <div className="flex items-center gap-1">
                     <Switch checked={cat.active} onChange={() => toggleCategory.mutate(cat.id)} />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === 0}
-                      onClick={() => reorderCategory.mutate({ id: cat.id, direction: "up" })}
-                      title="Move up"
-                    >
-                      <Icon name="arrow-up" size={14} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={idx === categories.length - 1}
-                      onClick={() => reorderCategory.mutate({ id: cat.id, direction: "down" })}
-                      title="Move down"
-                    >
-                      <Icon name="arrow-down" size={14} />
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => openEditCategory(cat)} title="Edit category">
-                      <Icon name="pencil" size={14} />
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => deleteCategory.mutate(cat.id)}
-                      title="Delete category"
-                    >
-                      <Icon name="trash" size={14} />
-                    </Button>
+                    <Tooltip content="Move up" disabled={idx === 0}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === 0}
+                        onClick={() => reorderCategory.mutate({ id: cat.id, direction: "up" })}
+                      >
+                        <Icon name="arrow-up" size={14} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content="Move down" disabled={idx === categories.length - 1}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={idx === categories.length - 1}
+                        onClick={() => reorderCategory.mutate({ id: cat.id, direction: "down" })}
+                      >
+                        <Icon name="arrow-down" size={14} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content="Edit category">
+                      <Button variant="outline" size="sm" onClick={() => openEditCategory(cat)}>
+                        <Icon name="pencil" size={14} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content="Delete category">
+                      <Button variant="danger" size="sm" onClick={() => deleteCategory.mutate(cat.id)}>
+                        <Icon name="trash" size={14} />
+                      </Button>
+                    </Tooltip>
                   </div>
                 </div>
               );
@@ -202,17 +203,16 @@ export function CategoriesServicesPanel() {
 
                   <div className="flex items-center gap-1">
                     <Switch checked={srv.active} onChange={() => toggleService.mutate(srv.id)} />
-                    <Button variant="outline" size="sm" onClick={() => openEditService(srv)} title="Edit service">
-                      <Icon name="pencil" size={14} />
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => deleteService.mutate(srv.id)}
-                      title="Delete service"
-                    >
-                      <Icon name="trash" size={14} />
-                    </Button>
+                    <Tooltip content="Edit service">
+                      <Button variant="outline" size="sm" onClick={() => openEditService(srv)}>
+                        <Icon name="pencil" size={14} />
+                      </Button>
+                    </Tooltip>
+                    <Tooltip content="Delete service">
+                      <Button variant="danger" size="sm" onClick={() => deleteService.mutate(srv.id)}>
+                        <Icon name="trash" size={14} />
+                      </Button>
+                    </Tooltip>
                   </div>
                 </div>
               ))

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
 import { cn, formatCurrencyInr } from "@/lib";
 import type { StageDistributionItem } from "@/types";
+import { Tooltip } from "@/components/ui";
 
 interface StageDistributionCardProps {
   items: StageDistributionItem[];
@@ -68,12 +69,11 @@ export function StageDistributionCard({
             .map((item) => {
               const sharePct = Math.max(6, Math.round((item.count / denominator) * 100));
               return (
-                <div
-                  key={item.stageId}
-                  title={`${item.stageName}: ${item.count}`}
-                  className={cn("h-full rounded-full transition-all duration-500", TONE_FILL[item.tone] ?? "bg-lime")}
-                  style={{ width: `${sharePct}%` }}
-                />
+                <Tooltip key={item.stageId} content={`${item.stageName}: ${item.count}`} className="h-full" style={{ width: `${sharePct}%` }}>
+                  <div
+                    className={cn("h-full w-full rounded-full transition-all duration-500", TONE_FILL[item.tone] ?? "bg-lime")}
+                  />
+                </Tooltip>
               );
             })}
         </div>
