@@ -26,7 +26,7 @@ import {
 
 export const userSettingsServerService = {
   async listUsers(): Promise<ManagedUser[]> {
-    const rows = await prisma.user.findMany({ orderBy: { createdAt: "desc" } });
+    const rows = await prisma.user.findMany({ orderBy: [{ createdAt: "asc" }, { name: "asc" }] });
     return rows.map(serializeUser);
   },
 

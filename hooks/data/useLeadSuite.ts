@@ -67,8 +67,8 @@ export function useLeadSuiteMutations() {
 
   const updateLead = useMutation({
     mutationFn: ({ id, values }: { id: string; values: Partial<LeadFormValues> }) => leadService.update(id, values),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Lead details updated cleanly.");
     },
   });
@@ -76,8 +76,8 @@ export function useLeadSuiteMutations() {
   const bulkAssignLeads = useMutation({
     mutationFn: ({ leadIds, ownerId }: { leadIds: string[]; ownerId: string | null }) =>
       leadService.bulkAssign(leadIds, ownerId),
-    onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (_res, vars) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Assigned ${vars.leadIds.length} lead(s) cleanly.`);
     },
   });
@@ -85,24 +85,24 @@ export function useLeadSuiteMutations() {
   const bulkUpdateLeadStage = useMutation({
     mutationFn: ({ leadIds, stageId }: { leadIds: string[]; stageId: string }) =>
       leadService.bulkUpdateStage(leadIds, stageId),
-    onSuccess: (_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (_res, vars) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Updated stage for ${vars.leadIds.length} lead(s).`);
     },
   });
 
   const deleteLeads = useMutation({
     mutationFn: (leadIds: string[]) => leadService.deleteMany(leadIds),
-    onSuccess: (_res, leadIds) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (_res, leadIds) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Removed ${leadIds.length} lead(s).`);
     },
   });
 
   const importLeads = useMutation({
     mutationFn: (rows: LeadFormValues[]) => leadService.importRows(rows),
-    onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (count) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Imported ${count} leads cleanly.`);
     },
   });
@@ -110,8 +110,8 @@ export function useLeadSuiteMutations() {
   const convertLead = useMutation({
     mutationFn: ({ leadId, input }: { leadId: string; input: ConvertLeadValues }) =>
       leadService.convertToCustomer(leadId, input),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Converted cleanly to Customer ${res.customerCode}.`);
     },
   });

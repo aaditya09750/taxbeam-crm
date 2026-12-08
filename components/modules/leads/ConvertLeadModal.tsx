@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useLeadSuiteMutations, useStagesQuery } from "@/hooks";
-import { toast } from "@/lib";
+import { sanitizeGstinPanInput, toast } from "@/lib";
 import { convertLeadSchema, type ConvertLeadValues } from "@/lib/validations";
 import type { Lead, LeadConversionResult } from "@/types";
 import { Button, FormField, Icon, Input, Modal, Select, Switch } from "@/components/ui";
@@ -18,8 +18,13 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
   const { data: stages = [] } = useStagesQuery();
   const { convertLead } = useLeadSuiteMutations();
   const [result, setResult] = useState<LeadConversionResult | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const customerStages = stages.filter((s) => s.scope === "CUSTOMER").sort((a, b) => a.order - b.order);
+  const customerStages = useMemo(
+    () => [...stages.filter((s) => s.scope === "CUSTOMER")].sort((a, b) => a.order - b.order),
+    [stages],
+  );
+  const defaultCustomerStageId = customerStages[0]?.id ?? "";
 
   const {
     control,
@@ -28,40 +33,63 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
     setValue,
     handleSubmit,
     reset,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<ConvertLeadValues>({
     resolver: zodResolver(convertLeadSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
-      gstOrPanRef: lead?.gstOrPanRef ?? "",
-      customerStageId: customerStages[0]?.id ?? "",
+      gstOrPanRef: "",
+      customerStageId: defaultCustomerStageId,
       portalEnabled: true,
       temporaryPassword: "",
     },
   });
 
   useEffect(() => {
-    if (!watch("customerStageId") && customerStages[0]?.id) {
-      setValue("customerStageId", customerStages[0].id);
+    if (!lead) return;
+    setResult(null);
+    setSubmitError(null);
+    clearErrors();
+    reset({
+      gstOrPanRef: sanitizeGstinPanInput(lead.gstOrPanRef ?? ""),
+      customerStageId: defaultCustomerStageId,
+      portalEnabled: true,
+      temporaryPassword: "",
+    });
+  }, [lead, defaultCustomerStageId, reset, clearErrors]);
+
+  useEffect(() => {
+    if (lead && !watch("customerStageId") && defaultCustomerStageId) {
+      setValue("customerStageId", defaultCustomerStageId);
     }
-  }, [customerStages, setValue, watch]);
+  }, [lead, defaultCustomerStageId, setValue, watch]);
 
   if (!lead) return null;
 
   const handleClose = () => {
     setResult(null);
+    setSubmitError(null);
     reset();
     onClose();
   };
 
   const onSubmit = async (values: ConvertLeadValues) => {
-    const converted = await convertLead.mutateAsync({
-      leadId: lead.id,
-      input: {
-        ...values,
-        temporaryPassword: values.temporaryPassword || undefined,
-      },
-    });
-    setResult(converted);
+    setSubmitError(null);
+    try {
+      const converted = await convertLead.mutateAsync({
+        leadId: lead.id,
+        input: {
+          ...values,
+          gstOrPanRef: values.gstOrPanRef ? sanitizeGstinPanInput(values.gstOrPanRef) : undefined,
+          temporaryPassword: values.temporaryPassword?.trim() || undefined,
+        },
+      });
+      setResult(converted);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not convert lead to customer.");
+    }
   };
 
   const copyCredentials = () => {
@@ -72,7 +100,7 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
 
   return (
     <Modal
-      open={!!lead}
+      open={Boolean(lead)}
       onClose={handleClose}
       title={result ? `Customer Active — ${result.customerCode}` : `Convert Lead — ${lead.fullName}`}
       subtitle={
@@ -107,17 +135,23 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
           </div>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={copyCredentials}>
+            <Button type="button" variant="outline" onClick={copyCredentials}>
               <Icon name="copy" size={15} />
               <span>Copy Credentials</span>
             </Button>
-            <Button variant="lime" onClick={handleClose}>
+            <Button type="button" variant="lime" onClick={handleClose}>
               Done
             </Button>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {submitError && (
+            <div className="rounded-[14px] border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
+              {submitError}
+            </div>
+          )}
+
           <div className="rounded-[18px] border border-line bg-canvas/70 p-3.5 text-xs space-y-1">
             <p className="font-medium text-ink">{lead.businessName}</p>
             <p className="text-muted">
@@ -132,6 +166,7 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
               render={({ field }) => (
                 <Select
                   value={field.value}
+                  hasError={Boolean(errors.customerStageId)}
                   onChange={field.onChange}
                   options={customerStages.map((s) => ({ value: s.id, label: s.name }))}
                 />
@@ -140,11 +175,30 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
           </FormField>
 
           <FormField label="GSTIN / PAN Reference" error={errors.gstOrPanRef?.message}>
-            <Input placeholder="e.g. 27AAACK9120L1Z1" {...register("gstOrPanRef")} />
+            <Controller
+              name="gstOrPanRef"
+              control={control}
+              render={({ field }) => (
+                <Input
+                  maxLength={15}
+                  className="font-mono uppercase"
+                  placeholder="e.g. 27AAACK9120L1Z1"
+                  hasError={Boolean(errors.gstOrPanRef)}
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(sanitizeGstinPanInput(e.target.value))}
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
           </FormField>
 
           <FormField label="Temporary Portal Password (Optional)" error={errors.temporaryPassword?.message}>
-            <Input type="text" placeholder="Defaults to TaxBeam@2026" {...register("temporaryPassword")} />
+            <Input
+              type="text"
+              placeholder="Defaults to TaxBeam@2026"
+              hasError={Boolean(errors.temporaryPassword)}
+              {...register("temporaryPassword")}
+            />
           </FormField>
 
           <Controller
@@ -160,12 +214,12 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
           />
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={handleClose}>
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
               Cancel
             </Button>
             <Button type="submit" variant="lime" disabled={isSubmitting}>
               <Icon name="user-check" size={15} />
-              <span>Convert to Customer</span>
+              <span>{isSubmitting ? "Converting..." : "Convert to Customer"}</span>
             </Button>
           </div>
         </form>

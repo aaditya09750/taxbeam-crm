@@ -1,44 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import {
-  useLeadMutations,
-  useLeadSourcesQuery,
-  useLeadSuiteMutations,
-  useStagesQuery,
-  useTaxServicesQuery,
-  useUsersQuery,
-} from "@/hooks";
+import { useForm } from "react-hook-form";
+import { useLeadMutations, useLeadSuiteMutations } from "@/hooks";
+import { sanitizeGstinPanInput, sanitizePhoneInput, toast } from "@/lib";
 import { leadFormSchema, type LeadFormValues } from "@/lib/validations";
 import type { Lead } from "@/types";
-import { LeadCatalogFields } from "@/components/modules/leads";
-import { Button, DateTimePicker, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
+import { LeadCoreFields } from "./LeadCoreFields";
+import { useLeadFormDefaults } from "./useLeadFormDefaults";
 
 interface LeadFormModalProps {
   open: boolean;
   onClose: () => void;
   editingLead?: Lead | null;
+  onCreated?: (lead: Lead) => void;
 }
 
-export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormModalProps) {
-  const { data: stages = [] } = useStagesQuery();
-  const { data: users = [] } = useUsersQuery();
-  const { data: services = [] } = useTaxServicesQuery();
-  const { data: sources = [] } = useLeadSourcesQuery();
+export function LeadFormModal({ open, onClose, editingLead = null, onCreated }: LeadFormModalProps) {
   const { createLead } = useLeadMutations();
   const { updateLead } = useLeadSuiteMutations();
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "";
-  const defaultService = services.find((s) => s.active) ?? services[0];
-  const defaultSourceCode = sources.find((s) => s.active)?.code ?? "WEBSITE";
-  const firstActiveExecId = users.find((u) => u.active && u.role !== "CUSTOMER")?.id ?? "";
-
-  const execOptions = [
-    { value: "", label: "Unassigned (Assign Later)" },
-    ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
-  ];
+  const {
+    currentUser,
+    services,
+    defaultStageId,
+    defaultService,
+    defaultOwnerId,
+    execOptions,
+    buildDefaultValues,
+  } = useLeadFormDefaults("Unassigned (Assign Later)");
 
   const {
     control,
@@ -47,42 +40,35 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
     setValue,
     handleSubmit,
     reset,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<LeadFormValues>({
     resolver: zodResolver(leadFormSchema),
-    defaultValues: {
-      fullName: "",
-      businessName: "",
-      email: "",
-      phone: "",
-      categoryId: defaultService?.categoryId ?? "",
-      serviceId: defaultService?.id ?? "",
-      serviceCategory: defaultService?.name ?? "GST Registration & Filing",
-      source: defaultSourceCode,
-      subSource: "",
-      priority: "HIGH",
-      temperature: "HOT",
-      stageId: defaultStageId,
-      assignedToId: firstActiveExecId,
-      estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
-      city: "",
-      state: "",
-      gstOrPanRef: "",
-      tagsText: "",
-      expectedOnboardingDate: "",
-      notesSummary: "",
-    },
+    mode: "onTouched",
+    reValidateMode: "onChange",
+    defaultValues: buildDefaultValues(),
   });
 
+  const prevSessionKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      prevSessionKeyRef.current = null;
+      return;
+    }
+    const sessionKey = editingLead ? `edit:${editingLead.id}` : "create";
+    if (prevSessionKeyRef.current === sessionKey) return;
+    prevSessionKeyRef.current = sessionKey;
+
+    setSubmitError(null);
+    clearErrors();
     if (editingLead) {
       const matchedSrv = services.find((s) => s.name === editingLead.serviceCategory);
       reset({
         fullName: editingLead.fullName,
         businessName: editingLead.businessName,
         email: editingLead.email,
-        phone: editingLead.phone,
+        phone: sanitizePhoneInput(editingLead.phone),
         categoryId: editingLead.categoryId ?? matchedSrv?.categoryId ?? "",
         serviceId: editingLead.serviceId ?? matchedSrv?.id ?? "",
         serviceCategory: editingLead.serviceCategory,
@@ -92,59 +78,68 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
         temperature: editingLead.temperature,
         stageId: editingLead.stageId,
         assignedToId: editingLead.assignedToId ?? "",
-        estimatedValueInr: editingLead.estimatedValueInr,
+        estimatedValueInr: Number.isFinite(editingLead.estimatedValueInr)
+          ? editingLead.estimatedValueInr
+          : undefined,
         city: editingLead.city ?? "",
         state: editingLead.state ?? "",
-        gstOrPanRef: editingLead.gstOrPanRef ?? "",
+        gstOrPanRef: sanitizeGstinPanInput(editingLead.gstOrPanRef ?? ""),
         tagsText: editingLead.tags?.join(", ") ?? "",
         expectedOnboardingDate: editingLead.expectedOnboardingDate ?? "",
         notesSummary: editingLead.notesSummary,
       });
     } else {
-      reset({
-        fullName: "",
-        businessName: "",
-        email: "",
-        phone: "",
-        categoryId: defaultService?.categoryId ?? "",
-        serviceId: defaultService?.id ?? "",
-        serviceCategory: defaultService?.name ?? "GST Registration & Filing",
-        source: defaultSourceCode,
-        subSource: "",
-        priority: "HIGH",
-        temperature: "HOT",
-        stageId: defaultStageId,
-        assignedToId: firstActiveExecId,
-        estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
-        city: "",
-        state: "",
-        gstOrPanRef: "",
-        tagsText: "",
-        expectedOnboardingDate: "",
-        notesSummary: "",
-      });
+      reset(buildDefaultValues());
     }
-  }, [open, editingLead, reset]);
+  }, [open, editingLead, reset, clearErrors, buildDefaultValues, services]);
 
   useEffect(() => {
     if (!open || editingLead) return;
-    if (!watch("stageId") && defaultStageId) setValue("stageId", defaultStageId);
-    if (!watch("assignedToId") && firstActiveExecId) setValue("assignedToId", firstActiveExecId);
+    if (!watch("stageId") && defaultStageId) {
+      setValue("stageId", defaultStageId);
+    }
+    if (!watch("assignedToId") && defaultOwnerId) {
+      setValue("assignedToId", defaultOwnerId);
+    }
     if (!watch("serviceId") && defaultService) {
       setValue("categoryId", defaultService.categoryId);
       setValue("serviceId", defaultService.id);
       setValue("serviceCategory", defaultService.name);
       setValue("estimatedValueInr", defaultService.defaultFeeInr);
     }
-  }, [open, editingLead, defaultStageId, firstActiveExecId, defaultService, setValue, watch]);
+  }, [open, editingLead, defaultStageId, defaultOwnerId, defaultService, setValue, watch]);
 
   const onSubmit = async (values: LeadFormValues) => {
-    if (editingLead) {
-      await updateLead.mutateAsync({ id: editingLead.id, values });
-    } else {
-      await createLead.mutateAsync(values);
+    setSubmitError(null);
+    const cleanValues: LeadFormValues = {
+      ...values,
+      email: values.email.trim().toLowerCase(),
+      phone: sanitizePhoneInput(values.phone),
+      gstOrPanRef: values.gstOrPanRef ? sanitizeGstinPanInput(values.gstOrPanRef) : "",
+      estimatedValueInr:
+        typeof values.estimatedValueInr === "number" && Number.isFinite(values.estimatedValueInr)
+          ? values.estimatedValueInr
+          : undefined,
+    };
+
+    try {
+      if (editingLead) {
+        await updateLead.mutateAsync({ id: editingLead.id, values: cleanValues });
+      } else {
+        const created = await createLead.mutateAsync(cleanValues);
+        if (
+          currentUser?.role === "SALES_EXECUTIVE" &&
+          created.assignedToId &&
+          created.assignedToId !== currentUser.id
+        ) {
+          toast.info(`Lead transferred to ${created.assignedToName ?? "assigned executive"}'s pipeline.`);
+        }
+        onCreated?.(created);
+      }
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not save lead. Please verify fields and try again.");
     }
-    onClose();
   };
 
   return (
@@ -155,106 +150,30 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
       subtitle="Dynamic categories, services, sources, sub-sources, temperature & owner"
       size="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <FormField label="Contact Name" required error={errors.fullName?.message}>
-            <Input placeholder="e.g. Rohan Kulkarni" hasError={!!errors.fullName} {...register("fullName")} />
-          </FormField>
-          <FormField label="Business / Entity Name" required error={errors.businessName?.message}>
-            <Input
-              placeholder="e.g. Kulkarni Logistics LLP"
-              hasError={!!errors.businessName}
-              {...register("businessName")}
-            />
-          </FormField>
-          <FormField label="Email Address" required error={errors.email?.message}>
-            <Input type="email" placeholder="rohan@company.in" hasError={!!errors.email} {...register("email")} />
-          </FormField>
-          <FormField label="Phone Number" required error={errors.phone?.message}>
-            <Input placeholder="+91 98111 45210" hasError={!!errors.phone} {...register("phone")} />
-          </FormField>
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {submitError && (
+          <div className="rounded-[14px] border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
+            {submitError}
+          </div>
+        )}
 
-          <LeadCatalogFields
-            control={control}
-            watch={watch}
-            setValue={setValue}
-            errors={errors}
-          />
-
-          <FormField label="Estimated Fee (INR)">
-            <Input
-              type="number"
-              className="tabular-metrics"
-              placeholder="25000"
-              {...register("estimatedValueInr", { valueAsNumber: true })}
-            />
-          </FormField>
-
-          <FormField label="Assign Sales Executive">
-            <Controller
-              name="assignedToId"
-              control={control}
-              render={({ field }) => (
-                <Select options={execOptions} value={field.value ?? ""} onChange={field.onChange} />
-              )}
-            />
-          </FormField>
-          <FormField label="Lead Temperature">
-            <Controller
-              name="temperature"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={[
-                    { value: "HOT", label: "Hot Lead" },
-                    { value: "WARM", label: "Warm Lead" },
-                    { value: "COLD", label: "Cold Lead" },
-                  ]}
-                />
-              )}
-            />
-          </FormField>
-          <FormField label="Expected Onboarding Date">
-            <Controller
-              name="expectedOnboardingDate"
-              control={control}
-              render={({ field }) => (
-                <DateTimePicker
-                  mode="date"
-                  value={field.value ?? ""}
-                  onChange={field.onChange}
-                  placeholder="Optional target onboarding date"
-                />
-              )}
-            />
-          </FormField>
-          <FormField label="City / State">
-            <Input placeholder="e.g. Pune, Maharashtra" {...register("city")} />
-          </FormField>
-          <FormField label="GSTIN / PAN (Optional)">
-            <Input placeholder="e.g. 27AAACK9120L1Z1" {...register("gstOrPanRef")} />
-          </FormField>
-        </div>
-
-        <FormField label="Tags (Comma separated)">
-          <Input placeholder="e.g. Multi-State GST, Retainer" {...register("tagsText")} />
-        </FormField>
-
-        <FormField label="Initial Notes" error={errors.notesSummary?.message}>
-          <Textarea
-            placeholder="Requirement summary, expected package, or callback instruction..."
-            {...register("notesSummary")}
-          />
-        </FormField>
+        <LeadCoreFields
+          control={control}
+          register={register}
+          watch={watch}
+          setValue={setValue}
+          errors={errors}
+          execOptions={execOptions}
+          currentUserId={currentUser?.id}
+          currentUserRole={currentUser?.role}
+        />
 
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button type="submit" variant="lime" disabled={isSubmitting}>
-            {editingLead ? "Save Changes" : "Save Lead"}
+            {isSubmitting ? "Saving..." : editingLead ? "Save Changes" : "Save Lead"}
           </Button>
         </div>
       </form>

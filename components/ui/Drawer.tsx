@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "@/hooks";
 import { Icon } from "./Icon";
 
@@ -13,13 +14,31 @@ interface DrawerProps {
   children: ReactNode;
 }
 
+const emptySubscribe = () => () => {};
+
 export function Drawer({ open, onClose, title, subtitle, headerActions, children }: DrawerProps) {
   useBodyScrollLock(open);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs.length > 0 && dialogs[dialogs.length - 1] === dialogRef.current) {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
-  return (
+  if (!open || !isClient) return null;
+
+  return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
@@ -52,6 +71,7 @@ export function Drawer({ open, onClose, title, subtitle, headerActions, children
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

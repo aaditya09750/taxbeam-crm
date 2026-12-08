@@ -25,7 +25,7 @@ import { LeadFormModal } from "./LeadFormModal";
 
 export function LeadProfileContent({ leadId }: { leadId: string }) {
   const { user } = useSessionStore();
-  const { data: lead, isLoading } = useLeadDetailQuery(leadId);
+  const { data: lead, isLoading, isError, error, refetch } = useLeadDetailQuery(leadId);
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: activities = [] } = useLeadActivitiesQuery("LEAD", leadId);
@@ -51,6 +51,21 @@ export function LeadProfileContent({ leadId }: { leadId: string }) {
       <div className="rounded-[24px] border border-line bg-surface p-8 text-sm text-muted">
         Loading lead profile...
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <EmptyState
+        title="Unable to load lead profile"
+        description={error instanceof Error ? error.message : "Verify permissions or retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
     );
   }
 

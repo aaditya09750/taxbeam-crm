@@ -19,11 +19,13 @@ import { ClickToCallButton, ScheduleFollowUpModal } from "@/components/shared";
 import {
   Button,
   DateTimePicker,
+  EmptyState,
   FormField,
   Icon,
   Input,
   KpiCard,
   Modal,
+  ModuleSkeleton,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -45,7 +47,7 @@ interface UndoSnapshot {
 export function PipelineContent() {
   const { user } = useSessionStore();
   const isAdmin = user?.role === "SUPER_ADMIN";
-  const { data: leads = [] } = useLeadsQuery();
+  const { data: leads = [], isLoading, isError, error, refetch } = useLeadsQuery();
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: services = [] } = useTaxServicesQuery();
@@ -62,6 +64,7 @@ export function PipelineContent() {
   const [followUpTarget, setFollowUpTarget] = useState<Lead | null>(null);
   const [quickStageOpen, setQuickStageOpen] = useState(false);
   const [quickStageName, setQuickStageName] = useState("");
+  const [quickStageError, setQuickStageError] = useState<string | null>(null);
 
   const debouncedQuery = useDebounce(search, 250);
 
@@ -74,7 +77,7 @@ export function PipelineContent() {
     () => [
       { value: "all", label: "All Executives" },
       { value: "unassigned", label: "Unassigned" },
-      ...users.filter((u) => u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
+      ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
     ],
     [users],
   );
@@ -128,6 +131,25 @@ export function PipelineContent() {
     toast.info(`Reverted last update for ${undoItem.leadName}`);
     setUndoItem(null);
   };
+
+  if (isLoading && leads.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && leads.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load sales pipeline"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -363,40 +385,61 @@ export function PipelineContent() {
 
       <Modal
         open={quickStageOpen}
-        onClose={() => setQuickStageOpen(false)}
+        onClose={() => {
+          setQuickStageOpen(false);
+          setQuickStageError(null);
+        }}
         title="Quick-Add Lead Pipeline Stage"
         subtitle="Creates a new Kanban lane reflected across Settings and Lead forms."
         size="sm"
       >
         <form
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!quickStageName.trim()) return;
-            await addPipelineStage.mutateAsync({
-              name: quickStageName.trim(),
-              scope: "LEAD",
-              colorTone: "lime",
-              notifyOnEntry: false,
-            });
-            setQuickStageName("");
-            setQuickStageOpen(false);
+            const cleanName = quickStageName.trim();
+            if (cleanName.length < 2) {
+              setQuickStageError("Stage name must be at least 2 characters.");
+              return;
+            }
+            setQuickStageError(null);
+            try {
+              await addPipelineStage.mutateAsync({
+                name: cleanName,
+                scope: "LEAD",
+                colorTone: "lime",
+                notifyOnEntry: false,
+              });
+              setQuickStageName("");
+              setQuickStageOpen(false);
+            } catch (err) {
+              setQuickStageError(err instanceof Error ? err.message : "Could not create pipeline stage.");
+            }
           }}
           className="space-y-4"
         >
-          <FormField label="Stage Name" required>
+          <FormField label="Stage Name" required error={quickStageError ?? undefined}>
             <Input
-              required
               value={quickStageName}
+              hasError={Boolean(quickStageError)}
+              maxLength={40}
               onChange={(e) => setQuickStageName(e.target.value)}
               placeholder="e.g. Fee Negotiation"
             />
           </FormField>
           <div className="flex justify-end gap-2 border-t border-line pt-3">
-            <Button variant="ghost" onClick={() => setQuickStageOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setQuickStageOpen(false);
+                setQuickStageError(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="lime">
-              Add Kanban Stage
+            <Button type="submit" variant="lime" disabled={addPipelineStage.isPending}>
+              {addPipelineStage.isPending ? "Adding..." : "Add Kanban Stage"}
             </Button>
           </div>
         </form>

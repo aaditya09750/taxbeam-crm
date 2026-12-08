@@ -8,4 +8,5 @@ export * from "./toast";
 export * from "./export";
 export * from "./mockStorage";
 export * from "./apiClient";
+export * from "./inputFilters";
 export * from "./validations";

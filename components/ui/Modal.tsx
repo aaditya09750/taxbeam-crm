@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "@/hooks";
 import { cn } from "@/lib";
 import { Icon } from "./Icon";
@@ -20,13 +21,31 @@ const SIZE_CLASSES = {
   lg: "max-w-2xl",
 } as const;
 
+const emptySubscribe = () => () => {};
+
 export function Modal({ open, onClose, title, subtitle, size = "md", children }: ModalProps) {
   useBodyScrollLock(open);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs.length > 0 && dialogs[dialogs.length - 1] === dialogRef.current) {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
-  return (
+  if (!open || !isClient) return null;
+
+  return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-3 sm:p-5 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -61,6 +80,7 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children }:
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

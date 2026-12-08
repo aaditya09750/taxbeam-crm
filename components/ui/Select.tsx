@@ -13,9 +13,18 @@ interface SelectProps {
   placeholder?: string;
   className?: string;
   pill?: boolean;
+  hasError?: boolean;
 }
 
-export function Select({ options, value, onChange, placeholder = "Select...", className, pill = false }: SelectProps) {
+export function Select({
+  options,
+  value,
+  onChange,
+  placeholder = "Select...",
+  className,
+  pill = false,
+  hasError = false,
+}: SelectProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   useDismiss(rootRef, open, () => setOpen(false));
@@ -28,9 +37,11 @@ export function Select({ options, value, onChange, placeholder = "Select...", cl
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
+        aria-invalid={hasError || undefined}
         className={cn(
-          "flex w-full items-center justify-between gap-2 border border-line-strong bg-surface px-4 text-left text-sm text-ink transition-all hover:border-lime-ring",
+          "flex w-full items-center justify-between gap-2 border bg-surface px-4 text-left text-sm text-ink transition-all hover:border-lime-ring",
           pill ? "h-11 rounded-full" : "h-11 sm:h-12 rounded-[13px]",
+          hasError ? "border-danger" : "border-line-strong",
           open && "border-lime-ring shadow-[var(--shadow-lime)]",
         )}
       >

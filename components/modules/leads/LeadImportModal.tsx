@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLeadSourcesQuery, useLeadSuiteMutations, useStagesQuery, useTaxServicesQuery } from "@/hooks";
-import { autoMapLeadHeaders, parseCsvText } from "@/lib";
-import type { LeadFormValues } from "@/lib/validations";
+import { autoMapLeadHeaders, parseCsvText, sanitizePhoneInput } from "@/lib";
+import { leadFormSchema, type LeadFormValues } from "@/lib/validations";
 import { Button, FormField, Icon, Modal, Select, Textarea } from "@/components/ui";
 
 const TARGET_FIELDS = [
@@ -33,12 +33,94 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const defaultStageId = stages.find((s) => s.scope === "LEAD" && s.isDefault)?.id ?? stages.find((s) => s.scope === "LEAD")?.id ?? "";
+  const leadStages = useMemo(
+    () => [...stages.filter((s) => s.scope === "LEAD")].sort((a, b) => a.order - b.order),
+    [stages],
+  );
+  const defaultStageId =
+    leadStages.find((s) => s.isDefault || s.slug === "new-lead")?.id ?? leadStages[0]?.id ?? "";
+
+  const previewValidation = useMemo(() => {
+    const sourceLookup = new Map<string, string>();
+    for (const s of sources) {
+      sourceLookup.set(s.code.toUpperCase(), s.code);
+      sourceLookup.set(s.name.toUpperCase(), s.code);
+    }
+    const fallbackService = services.find((s) => s.active) ?? services[0];
+
+    const validRows: LeadFormValues[] = [];
+    const rowErrors: Array<{ rowNumber: number; message: string }> = [];
+
+    rows.forEach((row, index) => {
+      const record: Record<string, string> = {};
+      for (const [csvHeader, fieldKey] of Object.entries(mapping)) {
+        if (fieldKey) record[fieldKey] = row[csvHeader] ?? "";
+      }
+      const rawSource = (record.source ?? "WEBSITE").trim().toUpperCase();
+      const matchedSource = sourceLookup.get(rawSource) ?? sources.find((s) => s.active)?.code ?? "OTHER";
+      const matchedService = services.find(
+        (srv) =>
+          srv.name.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase() ||
+          srv.code.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase(),
+      );
+
+      const candidate: LeadFormValues = {
+        fullName: (record.fullName ?? "").trim(),
+        businessName: (record.businessName ?? "").trim() || "Tax Client Inquiry",
+        email: (record.email ?? "").trim().toLowerCase() || "lead@taxbeam.in",
+        phone: sanitizePhoneInput(record.phone ?? ""),
+        categoryId: matchedService?.categoryId ?? fallbackService?.categoryId,
+        serviceId: matchedService?.id ?? fallbackService?.id,
+        serviceCategory:
+          matchedService?.name ??
+          (record.serviceCategory?.trim() || fallbackService?.name || "GST Registration & Filing"),
+        source: matchedSource,
+        priority: "MEDIUM",
+        temperature: "WARM",
+        stageId: defaultStageId,
+        assignedToId: null,
+        city: record.city?.trim() || undefined,
+        state: record.state?.trim() || undefined,
+        notesSummary: record.notesSummary?.trim() || "Imported via Tax Beam CSV batch.",
+      };
+
+      const parsed = leadFormSchema.safeParse(candidate);
+      if (parsed.success) {
+        validRows.push(parsed.data);
+      } else {
+        rowErrors.push({
+          rowNumber: index + 2,
+          message: parsed.error.issues[0]?.message ?? "Invalid row format",
+        });
+      }
+    });
+
+    return { validRows, rowErrors };
+  }, [rows, mapping, sources, services, defaultStageId]);
+
+  const resetModal = () => {
+    setStep("upload");
+    setRawCsv("");
+    setHeaders([]);
+    setRows([]);
+    setMapping({});
+    setSubmitError(null);
+  };
+
+  const handleClose = () => {
+    resetModal();
+    onClose();
+  };
 
   const parseAndProceed = (text: string) => {
+    setSubmitError(null);
     const parsed = parseCsvText(text);
-    if (parsed.headers.length === 0 || parsed.rows.length === 0) return;
+    if (parsed.headers.length === 0 || parsed.rows.length === 0) {
+      setSubmitError("CSV must contain a header row and at least one lead row.");
+      return;
+    }
     setHeaders(parsed.headers);
     setRows(parsed.rows);
     setMapping(autoMapLeadHeaders(parsed.headers));
@@ -57,60 +139,34 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
   };
 
   const handleImport = async () => {
-    const sourceLookup = new Map<string, string>();
-    for (const s of sources) {
-      sourceLookup.set(s.code.toUpperCase(), s.code);
-      sourceLookup.set(s.name.toUpperCase(), s.code);
+    if (previewValidation.validRows.length === 0) {
+      setSubmitError("Fix CSV mapping or phone/name values — zero valid rows ready to import.");
+      return;
     }
-    const fallbackService = services.find((s) => s.active) ?? services[0];
-
-    const mappedRows: LeadFormValues[] = rows
-      .map((row) => {
-        const record: Record<string, string> = {};
-        for (const [csvHeader, fieldKey] of Object.entries(mapping)) {
-          if (fieldKey) record[fieldKey] = row[csvHeader] ?? "";
-        }
-        const rawSource = (record.source ?? "WEBSITE").trim().toUpperCase();
-        const matchedSource = sourceLookup.get(rawSource) ?? "OTHER";
-        const matchedService = services.find(
-          (srv) =>
-            srv.name.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase() ||
-            srv.code.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase(),
-        );
-        return {
-          fullName: record.fullName || "Imported Contact",
-          businessName: record.businessName || "Tax Client Inquiry",
-          email: record.email || "lead@example.in",
-          phone: record.phone || "+91 90000 00000",
-          categoryId: matchedService?.categoryId ?? fallbackService?.categoryId,
-          serviceId: matchedService?.id ?? fallbackService?.id,
-          serviceCategory: matchedService?.name ?? (record.serviceCategory || fallbackService?.name || "GST Registration & Filing"),
-          source: matchedSource,
-          priority: "MEDIUM" as const,
-          temperature: "WARM" as const,
-          stageId: defaultStageId,
-          assignedToId: null,
-          city: record.city || undefined,
-          state: record.state || undefined,
-          notesSummary: record.notesSummary || "Imported via Tax Beam CSV batch.",
-        };
-      })
-      .filter((r) => Boolean(r.fullName && r.phone));
-
-    await importLeads.mutateAsync(mappedRows);
-    setStep("upload");
-    setRawCsv("");
-    onClose();
+    setSubmitError(null);
+    try {
+      await importLeads.mutateAsync(previewValidation.validRows);
+      resetModal();
+      onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Failed to import CSV batch.");
+    }
   };
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Import Leads from CSV"
-      subtitle="Upload CSV or paste tabular leads with smart column mapping"
+      subtitle="Upload CSV or paste tabular leads with smart column mapping & validation"
       size="lg"
     >
+      {submitError && (
+        <div className="mb-4 rounded-[14px] border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
+          {submitError}
+        </div>
+      )}
+
       {step === "upload" ? (
         <div className="space-y-4">
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-line-strong bg-canvas/70 p-6 text-center transition-colors hover:border-lime-ring hover:bg-lime-tint/30">
@@ -137,6 +193,7 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => {
@@ -148,10 +205,10 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
             </Button>
 
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button variant="lime" disabled={!rawCsv.trim()} onClick={() => parseAndProceed(rawCsv)}>
+              <Button type="button" variant="lime" disabled={!rawCsv.trim()} onClick={() => parseAndProceed(rawCsv)}>
                 Preview &amp; Map Columns
               </Button>
             </div>
@@ -159,9 +216,21 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-[18px] border border-line bg-canvas/70 p-3.5 text-xs text-muted">
-            Detected <strong className="text-ink tabular-metrics">{rows.length}</strong> row(s) across{" "}
-            <strong className="text-ink tabular-metrics">{headers.length}</strong> columns.
+          <div className="rounded-[18px] border border-line bg-canvas/70 p-3.5 text-xs space-y-1.5">
+            <p className="text-muted">
+              Detected <strong className="text-ink tabular-metrics">{rows.length}</strong> row(s) •{" "}
+              <strong className="text-positive tabular-metrics">{previewValidation.validRows.length} valid</strong>
+              {previewValidation.rowErrors.length > 0 && (
+                <span className="text-danger font-medium tabular-metrics">
+                  {" "}• {previewValidation.rowErrors.length} skipped
+                </span>
+              )}
+            </p>
+            {previewValidation.rowErrors.slice(0, 3).map((err) => (
+              <p key={err.rowNumber} className="text-[11px] text-danger">
+                CSV Row {err.rowNumber}: {err.message}
+              </p>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -178,11 +247,18 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
           </div>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-between">
-            <Button variant="outline" onClick={() => setStep("upload")}>
+            <Button type="button" variant="outline" onClick={() => setStep("upload")}>
               Back
             </Button>
-            <Button variant="lime" disabled={importLeads.isPending} onClick={handleImport}>
-              Import {rows.length} Leads
+            <Button
+              type="button"
+              variant="lime"
+              disabled={importLeads.isPending || previewValidation.validRows.length === 0}
+              onClick={() => void handleImport()}
+            >
+              {importLeads.isPending
+                ? "Importing..."
+                : `Import ${previewValidation.validRows.length} Valid Lead(s)`}
             </Button>
           </div>
         </div>

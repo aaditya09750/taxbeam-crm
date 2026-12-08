@@ -18,9 +18,11 @@ import { BulkReassignModal, LeadFormModal } from "@/components/modules/leads";
 import {
   Button,
   DataTable,
+  EmptyState,
   FilterBar,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -28,7 +30,7 @@ import {
 } from "@/components/ui";
 
 export function UnassignedLeadsContent() {
-  const { data: leads = [] } = useLeadsQuery();
+  const { data: leads = [], isLoading, isError, error, refetch } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: stages = [] } = useStagesQuery();
   const { data: sources = [] } = useLeadSourcesQuery();
@@ -90,12 +92,35 @@ export function UnassignedLeadsContent() {
       buckets.set(exec.id, existing);
     });
 
-    for (const [ownerId, leadIds] of buckets.entries()) {
-      await bulkAssignLeads.mutateAsync({ leadIds, ownerId });
+    try {
+      for (const [ownerId, leadIds] of buckets.entries()) {
+        await bulkAssignLeads.mutateAsync({ leadIds, ownerId });
+      }
+      setSelectedIds([]);
+      toast.success(`Round-robin assigned ${unassignedLeads.length} lead(s) across ${buckets.size} executives.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Round-robin assignment failed.");
     }
-    setSelectedIds([]);
-    toast.success(`Round-robin assigned ${unassignedLeads.length} lead(s) across ${buckets.size} executives.`);
   };
+
+  if (isLoading && leads.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && leads.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load unassigned queue"
+        description={error instanceof Error ? error.message : "Verify your session and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   const columns: DataColumn<Lead>[] = [
     {

@@ -97,8 +97,8 @@ export function useLeadMutations() {
 
   const createLead = useMutation({
     mutationFn: (values: LeadFormValues) => leadService.create(values),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Lead saved to CRM.");
     },
   });
@@ -109,8 +109,8 @@ export function useLeadMutations() {
       const stages = await userSettingsService.listStages();
       return stages.find((s) => s.id === toStageId)?.name ?? "Updated";
     },
-    onSuccess: (stageName) => {
-      queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
+    onSuccess: async (stageName) => {
+      await queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success(`Pipeline stage updated to "${stageName}".`);
     },
   });

@@ -28,9 +28,11 @@ import {
   Button,
   DataTable,
   DateTimePicker,
+  EmptyState,
   FilterBar,
   Icon,
   KpiCard,
+  ModuleSkeleton,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -38,7 +40,7 @@ import {
 } from "@/components/ui";
 
 export function LeadsContent() {
-  const { data: leads = [], refetch } = useLeadsQuery();
+  const { data: leads = [], isLoading, isError, error, refetch } = useLeadsQuery();
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: sources = [] } = useLeadSourcesQuery();
@@ -238,6 +240,43 @@ export function LeadsContent() {
     setOwnerFilter("all");
     setDateFrom("");
   };
+
+  const handleLeadCreated = (created: Lead) => {
+    const isHiddenByFilters =
+      Boolean(search.trim()) ||
+      (quickFilter === "hot" && created.temperature !== "HOT") ||
+      (quickFilter === "unassigned" && Boolean(created.assignedToId)) ||
+      (quickFilter === "converted" && !created.convertedCustomerId) ||
+      (stageFilter !== "all" && created.stageId !== stageFilter) ||
+      (sourceFilter !== "all" && created.source !== sourceFilter) ||
+      (serviceFilter !== "all" && created.serviceCategory !== serviceFilter) ||
+      (tempFilter !== "all" && created.temperature !== tempFilter) ||
+      (ownerFilter !== "all" && (created.assignedToId ?? "unassigned") !== ownerFilter) ||
+      Boolean(dateFrom && created.createdAt.slice(0, 10) < dateFrom.slice(0, 10));
+
+    if (isHiddenByFilters) {
+      resetAll();
+    }
+  };
+
+  if (isLoading && leads.length === 0) {
+    return <ModuleSkeleton />;
+  }
+
+  if (isError && leads.length === 0) {
+    return (
+      <EmptyState
+        title="Unable to load leads"
+        description={error instanceof Error ? error.message : "Verify your session or network connection and retry."}
+        icon="info"
+        action={
+          <Button variant="lime" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -497,20 +536,60 @@ export function LeadsContent() {
       )}
 
       {viewMode === "grid" ? (
-        <LeadCardGrid
-          leads={filteredLeads}
-          stageNameById={stageNameById}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-          onOpenDrawer={setSelectedLead}
-          onConvert={setConvertingLead}
-        />
+        filteredLeads.length === 0 ? (
+          <EmptyState
+            title={leads.length > 0 ? "No leads match current filters" : "No leads in pipeline yet"}
+            description={
+              leads.length > 0
+                ? `${leads.length} lead(s) exist in CRM, but none match your active filters.`
+                : "Create your first lead or import CSV rows to start tracking inquiries."
+            }
+            icon={leads.length > 0 ? "search-x" : "users"}
+            action={
+              leads.length > 0 ? (
+                <Button variant="outline" size="sm" onClick={resetAll}>
+                  Clear Active Filters
+                </Button>
+              ) : (
+                <Button variant="lime" size="sm" onClick={() => setAddOpen(true)}>
+                  Add Lead
+                </Button>
+              )
+            }
+          />
+        ) : (
+          <LeadCardGrid
+            leads={filteredLeads}
+            stageNameById={stageNameById}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            onOpenDrawer={setSelectedLead}
+            onConvert={setConvertingLead}
+          />
+        )
       ) : (
         <DataTable
           data={filteredLeads}
           columns={columns}
           getRowKey={(row) => row.id}
           emptyIcon={leads.length > 0 ? "search-x" : "users"}
+          emptyTitle={leads.length > 0 ? "No leads match current filters" : "No leads in pipeline yet"}
+          emptyDescription={
+            leads.length > 0
+              ? `${leads.length} lead(s) exist in CRM, but none match your active filters.`
+              : "Create your first lead or import CSV rows to start tracking inquiries."
+          }
+          emptyAction={
+            leads.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={resetAll}>
+                Clear Active Filters
+              </Button>
+            ) : (
+              <Button variant="lime" size="sm" onClick={() => setAddOpen(true)}>
+                Add Lead
+              </Button>
+            )
+          }
           onRowClick={(row) => setSelectedLead(row)}
           renderMobileCard={(row) => (
             <div
@@ -575,6 +654,7 @@ export function LeadsContent() {
           setEditingLead(null);
         }}
         editingLead={editingLead}
+        onCreated={handleLeadCreated}
       />
       <ConvertLeadModal lead={convertingLead} onClose={() => setConvertingLead(null)} />
       <LeadImportModal open={importOpen} onClose={() => setImportOpen(false)} />

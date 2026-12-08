@@ -54,6 +54,8 @@ export function LeadSourcesContent() {
   const [sourceModalOpen, setSourceModalOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<LeadSourceConfig | null>(null);
   const [managingSubFor, setManagingSubFor] = useState<LeadSourceConfig | null>(null);
+  const [sourceError, setSourceError] = useState<string | null>(null);
+  const [subError, setSubError] = useState<string | null>(null);
 
   const debounced = useDebounce(search, 250);
 
@@ -94,18 +96,21 @@ export function LeadSourcesContent() {
 
   const openAddSource = () => {
     setEditingSource(null);
+    setSourceError(null);
     sourceForm.reset({ name: "", code: "", colorHex: SOURCE_COLOR_PRESETS[0] });
     setSourceModalOpen(true);
   };
 
   const openEditSource = (src: LeadSourceConfig) => {
     setEditingSource(src);
+    setSourceError(null);
     sourceForm.reset({ name: src.name, code: src.code, colorHex: src.colorHex });
     setSourceModalOpen(true);
   };
 
   const openSubSources = (src: LeadSourceConfig) => {
     setManagingSubFor(src);
+    setSubError(null);
     subForm.reset({ sourceCode: src.code, name: "", code: "" });
   };
 
@@ -308,26 +313,42 @@ export function LeadSourcesContent() {
         subtitle="Active sources immediately populate Create Lead, Pipeline & Reporting dropdowns."
       >
         <form
+          noValidate
           onSubmit={sourceForm.handleSubmit(async (values) => {
+            setSourceError(null);
             const code = values.code.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
-            if (editingSource) {
-              await updateLeadSource.mutateAsync({
-                id: editingSource.id,
-                patch: { name: values.name, code, colorHex: values.colorHex },
-              });
-            } else {
-              await createLeadSource.mutateAsync({
-                name: values.name,
-                code,
-                colorHex: values.colorHex,
-              });
+            try {
+              if (editingSource) {
+                await updateLeadSource.mutateAsync({
+                  id: editingSource.id,
+                  patch: { name: values.name, code, colorHex: values.colorHex },
+                });
+              } else {
+                await createLeadSource.mutateAsync({
+                  name: values.name,
+                  code,
+                  colorHex: values.colorHex,
+                });
+              }
+              setSourceModalOpen(false);
+            } catch (err) {
+              setSourceError(err instanceof Error ? err.message : "Could not save lead source.");
             }
-            setSourceModalOpen(false);
           })}
           className="space-y-4"
         >
+          {sourceError && (
+            <div className="rounded-[13px] border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+              {sourceError}
+            </div>
+          )}
+
           <FormField label="Channel Name" required error={sourceForm.formState.errors.name?.message}>
-            <Input {...sourceForm.register("name")} placeholder="e.g. LinkedIn Organic" />
+            <Input
+              hasError={Boolean(sourceForm.formState.errors.name)}
+              {...sourceForm.register("name")}
+              placeholder="e.g. LinkedIn Organic"
+            />
           </FormField>
 
           <FormField
@@ -336,7 +357,12 @@ export function LeadSourcesContent() {
             error={sourceForm.formState.errors.code?.message}
             hint="Uppercase identifier used in imports & UTM attribution."
           >
-            <Input {...sourceForm.register("code")} placeholder="e.g. LINKEDIN_ORG" className="font-mono uppercase" />
+            <Input
+              hasError={Boolean(sourceForm.formState.errors.code)}
+              {...sourceForm.register("code")}
+              placeholder="e.g. LINKEDIN_ORG"
+              className="font-mono uppercase"
+            />
           </FormField>
 
           <FormField label="Badge Accent Color" error={sourceForm.formState.errors.colorHex?.message}>
@@ -382,22 +408,50 @@ export function LeadSourcesContent() {
         {managingSubFor && (
           <div className="space-y-4">
             <form
+              noValidate
               onSubmit={subForm.handleSubmit(async (values) => {
-                await createSubSource.mutateAsync({
-                  sourceCode: managingSubFor.code,
-                  name: values.name,
-                  code: values.code,
-                });
-                subForm.reset({ sourceCode: managingSubFor.code, name: "", code: "" });
+                setSubError(null);
+                try {
+                  await createSubSource.mutateAsync({
+                    sourceCode: managingSubFor.code,
+                    name: values.name,
+                    code: values.code,
+                  });
+                  subForm.reset({ sourceCode: managingSubFor.code, name: "", code: "" });
+                } catch (err) {
+                  setSubError(err instanceof Error ? err.message : "Could not add sub-source.");
+                }
               })}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-3 rounded-2xl border border-line bg-canvas/70 p-3"
+              className="space-y-2 rounded-2xl border border-line bg-canvas/70 p-3"
             >
-              <Input {...subForm.register("name")} placeholder="Sub-source label..." />
-              <Input {...subForm.register("code")} placeholder="CODE_TAG" className="font-mono uppercase" />
-              <Button type="submit" variant="lime" size="sm">
-                <Icon name="plus" size={14} />
-                <span>Add Sub-Source</span>
-              </Button>
+              {subError && <p className="text-xs text-danger">{subError}</p>}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <Input
+                    hasError={Boolean(subForm.formState.errors.name)}
+                    {...subForm.register("name")}
+                    placeholder="Sub-source label..."
+                  />
+                  {subForm.formState.errors.name?.message && (
+                    <p className="mt-1 text-[11px] text-danger">{subForm.formState.errors.name.message}</p>
+                  )}
+                </div>
+                <div>
+                  <Input
+                    hasError={Boolean(subForm.formState.errors.code)}
+                    {...subForm.register("code")}
+                    placeholder="CODE_TAG"
+                    className="font-mono uppercase"
+                  />
+                  {subForm.formState.errors.code?.message && (
+                    <p className="mt-1 text-[11px] text-danger">{subForm.formState.errors.code.message}</p>
+                  )}
+                </div>
+                <Button type="submit" variant="lime" size="sm" disabled={subForm.formState.isSubmitting}>
+                  <Icon name="plus" size={14} />
+                  <span>Add Sub-Source</span>
+                </Button>
+              </div>
             </form>
 
             <div className="space-y-2">
