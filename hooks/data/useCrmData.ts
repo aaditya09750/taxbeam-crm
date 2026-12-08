@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib";
 import type { LeadFormValues } from "@/lib/validations";
-import { crmClientService } from "@/services";
-import type { CallLog, CallingProvider, FollowUpItem, Lead, PipelineStage, TaskItem } from "@/types";
+import { crmClientService, leadService } from "@/services";
+import type { CallLog, CallingProvider, FollowUpItem, PipelineStage, TaskItem } from "@/types";
 
 export function useDashboardQuery() {
   return useQuery({
@@ -90,36 +90,7 @@ export function useLeadMutations() {
   const queryClient = useQueryClient();
 
   const createLead = useMutation({
-    mutationFn: async (values: LeadFormValues) => {
-      const existing = crmClientService.getLeads();
-      const users = crmClientService.getUsers();
-      const owner = users.find((u) => u.id === values.assignedToId) ?? null;
-      const now = new Date().toISOString();
-      const nextLead: Lead = {
-        id: `lead-${Date.now()}`,
-        leadCode: `TB-L-${100 + existing.length + 1}`,
-        fullName: values.fullName,
-        businessName: values.businessName,
-        email: values.email,
-        phone: values.phone,
-        serviceCategory: values.serviceCategory,
-        source: values.source,
-        priority: values.priority,
-        temperature: values.temperature,
-        stageId: values.stageId,
-        assignedToId: owner?.id ?? null,
-        assignedToName: owner?.name ?? null,
-        estimatedValueInr: values.estimatedValueInr,
-        notesSummary: values.notesSummary,
-        lastCallAt: null,
-        nextFollowUpAt: null,
-        convertedCustomerId: null,
-        createdAt: now,
-        updatedAt: now,
-      };
-      crmClientService.saveLeads([nextLead, ...existing]);
-      return nextLead;
-    },
+    mutationFn: (values: LeadFormValues) => leadService.create(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Lead saved to CRM.");

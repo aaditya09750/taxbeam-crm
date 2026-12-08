@@ -1,6 +1,6 @@
 import type { PriorityLevel } from "../core/common";
 
-export type LeadSource = "WEBSITE" | "REFERRAL" | "COLD_CALL" | "PARTNER" | "INBOUND_EMAIL" | "OTHER";
+export type LeadSource = string;
 
 export type LeadTemperature = "HOT" | "WARM" | "COLD";
 
@@ -11,6 +11,8 @@ export interface Lead {
   businessName: string;
   email: string;
   phone: string;
+  categoryId?: string;
+  serviceId?: string;
   serviceCategory: string;
   source: LeadSource;
   subSource?: string;
@@ -48,6 +50,25 @@ export interface LeadSubSourceConfig {
   sourceCode: string;
   code: string;
   name: string;
+  active: boolean;
+}
+
+export interface ServiceCategoryConfig {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  order: number;
+  active: boolean;
+}
+
+export interface TaxServiceConfig {
+  id: string;
+  categoryId: string;
+  code: string;
+  name: string;
+  defaultFeeInr: number;
+  order: number;
   active: boolean;
 }
 

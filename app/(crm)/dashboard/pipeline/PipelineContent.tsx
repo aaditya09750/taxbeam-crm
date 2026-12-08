@@ -2,24 +2,28 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { APP_ROUTES, TAX_SERVICE_CATEGORIES } from "@/constants";
+import { APP_ROUTES } from "@/constants";
 import {
   useDebounce,
   useLeadMutations,
   useLeadSuiteMutations,
   useLeadsQuery,
   useStagesQuery,
+  useTaxServicesQuery,
   useUsersQuery,
 } from "@/hooks";
 import { cn, formatCurrencyInr, toast } from "@/lib";
+import { useSessionStore } from "@/stores";
 import type { Lead, LeadTemperature } from "@/types";
 import { ClickToCallButton, ScheduleFollowUpModal } from "@/components/shared";
 import {
   Button,
   DateTimePicker,
+  FormField,
   Icon,
   Input,
   KpiCard,
+  Modal,
   SegmentTabs,
   Select,
   StatusBadge,
@@ -39,10 +43,13 @@ interface UndoSnapshot {
 }
 
 export function PipelineContent() {
+  const { user } = useSessionStore();
+  const isAdmin = user?.role === "SUPER_ADMIN";
   const { data: leads = [] } = useLeadsQuery();
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
-  const { updateLeadStage } = useLeadMutations();
+  const { data: services = [] } = useTaxServicesQuery();
+  const { updateLeadStage, addPipelineStage } = useLeadMutations();
   const { updateLead } = useLeadSuiteMutations();
 
   const [viewMode, setViewMode] = useState<"stage" | "temperature">("stage");
@@ -53,6 +60,8 @@ export function PipelineContent() {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [undoItem, setUndoItem] = useState<UndoSnapshot | null>(null);
   const [followUpTarget, setFollowUpTarget] = useState<Lead | null>(null);
+  const [quickStageOpen, setQuickStageOpen] = useState(false);
+  const [quickStageName, setQuickStageName] = useState("");
 
   const debouncedQuery = useDebounce(search, 250);
 
@@ -73,9 +82,9 @@ export function PipelineContent() {
   const serviceOptions = useMemo(
     () => [
       { value: "all", label: "All Services" },
-      ...TAX_SERVICE_CATEGORIES.map((s) => ({ value: s.value, label: s.label })),
+      ...services.map((s) => ({ value: s.name, label: s.active ? s.name : `${s.name} (Paused)` })),
     ],
-    [],
+    [services],
   );
 
   const filteredLeads = useMemo(() => {
@@ -143,6 +152,12 @@ export function PipelineContent() {
             <Button variant="outline" size="sm" onClick={handleUndoLastMove}>
               <Icon name="undo" size={14} />
               <span>Undo Move</span>
+            </Button>
+          )}
+          {isAdmin && viewMode === "stage" && (
+            <Button variant="outline" size="sm" onClick={() => setQuickStageOpen(true)}>
+              <Icon name="plus" size={14} />
+              <span>Add Stage</span>
             </Button>
           )}
           <Link href={APP_ROUTES.LEADS_CREATE}>
@@ -345,6 +360,47 @@ export function PipelineContent() {
           phoneNumber={followUpTarget.phone}
         />
       )}
+
+      <Modal
+        open={quickStageOpen}
+        onClose={() => setQuickStageOpen(false)}
+        title="Quick-Add Lead Pipeline Stage"
+        subtitle="Creates a new Kanban lane reflected across Settings and Lead forms."
+        size="sm"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!quickStageName.trim()) return;
+            await addPipelineStage.mutateAsync({
+              name: quickStageName.trim(),
+              scope: "LEAD",
+              colorTone: "lime",
+              notifyOnEntry: false,
+            });
+            setQuickStageName("");
+            setQuickStageOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <FormField label="Stage Name" required>
+            <Input
+              required
+              value={quickStageName}
+              onChange={(e) => setQuickStageName(e.target.value)}
+              placeholder="e.g. Fee Negotiation"
+            />
+          </FormField>
+          <div className="flex justify-end gap-2 border-t border-line pt-3">
+            <Button variant="ghost" onClick={() => setQuickStageOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="lime">
+              Add Kanban Stage
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

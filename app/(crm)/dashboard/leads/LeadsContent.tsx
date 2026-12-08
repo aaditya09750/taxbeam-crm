@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { APP_ROUTES, LEAD_SOURCE_OPTIONS } from "@/constants";
+import { APP_ROUTES } from "@/constants";
 import {
   useDebounce,
+  useLeadSourcesQuery,
   useLeadsQuery,
   useLeadSuiteMutations,
   useSavedLeadViewsQuery,
   useStagesQuery,
+  useTaxServicesQuery,
   useUsersQuery,
 } from "@/hooks";
 import { cn, exportRowsToCsv, formatCurrencyInr, formatIstDateTime } from "@/lib";
@@ -39,6 +41,8 @@ export function LeadsContent() {
   const { data: leads = [], refetch } = useLeadsQuery();
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
+  const { data: services = [] } = useTaxServicesQuery();
   const { data: savedViews = [] } = useSavedLeadViewsQuery();
   const { bulkUpdateLeadStage, deleteLeads } = useLeadSuiteMutations();
 
@@ -46,6 +50,7 @@ export function LeadsContent() {
   const [quickFilter, setQuickFilter] = useState("all");
   const [stageFilter, setStageFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [serviceFilter, setServiceFilter] = useState("all");
   const [tempFilter, setTempFilter] = useState("all");
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -75,6 +80,7 @@ export function LeadsContent() {
       if (quickFilter === "converted" && !lead.convertedCustomerId) return false;
       if (stageFilter !== "all" && lead.stageId !== stageFilter) return false;
       if (sourceFilter !== "all" && lead.source !== sourceFilter) return false;
+      if (serviceFilter !== "all" && lead.serviceCategory !== serviceFilter) return false;
       if (tempFilter !== "all" && lead.temperature !== tempFilter) return false;
       if (ownerFilter !== "all" && (lead.assignedToId ?? "unassigned") !== ownerFilter) return false;
       if (dateFrom && lead.createdAt.slice(0, 10) < dateFrom.slice(0, 10)) return false;
@@ -83,7 +89,7 @@ export function LeadsContent() {
         .toLowerCase()
         .includes(q);
     });
-  }, [leads, debouncedQuery, quickFilter, stageFilter, sourceFilter, tempFilter, ownerFilter, dateFrom]);
+  }, [leads, debouncedQuery, quickFilter, stageFilter, sourceFilter, serviceFilter, tempFilter, ownerFilter, dateFrom]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -214,6 +220,7 @@ export function LeadsContent() {
     setQuickFilter("all");
     setStageFilter("all");
     setSourceFilter("all");
+    setServiceFilter("all");
     setTempFilter("all");
     setOwnerFilter("all");
     setDateFrom("");
@@ -359,7 +366,21 @@ export function LeadsContent() {
               onChange={setSourceFilter}
               options={[
                 { value: "all", label: "All Sources" },
-                ...LEAD_SOURCE_OPTIONS.map((s) => ({ value: s.value, label: s.label })),
+                ...sources.map((s) => ({
+                  value: s.code,
+                  label: s.active ? s.name : `${s.name} (Paused)`,
+                })),
+              ]}
+            />
+            <Select
+              value={serviceFilter}
+              onChange={setServiceFilter}
+              options={[
+                { value: "all", label: "All Services" },
+                ...services.map((s) => ({
+                  value: s.name,
+                  label: s.active ? s.name : `${s.name} (Paused)`,
+                })),
               ]}
             />
             <Select

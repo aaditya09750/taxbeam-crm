@@ -63,6 +63,8 @@ export const leadService = {
       businessName: values.businessName,
       email: values.email,
       phone: values.phone,
+      categoryId: values.categoryId || undefined,
+      serviceId: values.serviceId || undefined,
       serviceCategory: values.serviceCategory,
       source: values.source,
       subSource: values.subSource || undefined,
@@ -115,6 +117,8 @@ export const leadService = {
         businessName: values.businessName ?? item.businessName,
         email: values.email ?? item.email,
         phone: values.phone ?? item.phone,
+        categoryId: values.categoryId !== undefined ? values.categoryId : item.categoryId,
+        serviceId: values.serviceId !== undefined ? values.serviceId : item.serviceId,
         serviceCategory: values.serviceCategory ?? item.serviceCategory,
         source: values.source ?? item.source,
         subSource: values.subSource ?? item.subSource,
@@ -320,6 +324,70 @@ export const leadService = {
     writeStorageJson(
       TB_STORAGE_KEYS.LEAD_SOURCES,
       existing.map((src) => (src.id === id ? { ...src, active: !src.active } : src)),
+    );
+  },
+
+  async updateSource(
+    id: string,
+    patch: Partial<Pick<LeadSourceConfig, "name" | "code" | "colorHex" | "active">>,
+  ): Promise<void> {
+    const existing = await this.listSources();
+    writeStorageJson(
+      TB_STORAGE_KEYS.LEAD_SOURCES,
+      existing.map((src) =>
+        src.id === id
+          ? {
+              ...src,
+              ...patch,
+              code: patch.code ? patch.code.toUpperCase().replace(/[^A-Z0-9_]+/g, "_") : src.code,
+            }
+          : src,
+      ),
+    );
+  },
+
+  async deleteSource(id: string): Promise<void> {
+    const existing = await this.listSources();
+    const target = existing.find((s) => s.id === id);
+    writeStorageJson(
+      TB_STORAGE_KEYS.LEAD_SOURCES,
+      existing.filter((s) => s.id !== id),
+    );
+    if (target) {
+      const subs = await this.listSubSources();
+      writeStorageJson(
+        TB_STORAGE_KEYS.LEAD_SUB_SOURCES,
+        subs.filter((sub) => sub.sourceCode !== target.code),
+      );
+    }
+  },
+
+  async createSubSource(input: { sourceCode: string; name: string; code: string }): Promise<LeadSubSourceConfig> {
+    const existing = await this.listSubSources();
+    const next: LeadSubSourceConfig = {
+      id: `sub-${Date.now()}`,
+      sourceCode: input.sourceCode.toUpperCase(),
+      code: input.code.toUpperCase().replace(/[^A-Z0-9_]+/g, "_"),
+      name: input.name.trim(),
+      active: true,
+    };
+    writeStorageJson(TB_STORAGE_KEYS.LEAD_SUB_SOURCES, [...existing, next]);
+    return next;
+  },
+
+  async toggleSubSource(id: string): Promise<void> {
+    const existing = await this.listSubSources();
+    writeStorageJson(
+      TB_STORAGE_KEYS.LEAD_SUB_SOURCES,
+      existing.map((sub) => (sub.id === id ? { ...sub, active: !sub.active } : sub)),
+    );
+  },
+
+  async deleteSubSource(id: string): Promise<void> {
+    const existing = await this.listSubSources();
+    writeStorageJson(
+      TB_STORAGE_KEYS.LEAD_SUB_SOURCES,
+      existing.filter((sub) => sub.id !== id),
     );
   },
 

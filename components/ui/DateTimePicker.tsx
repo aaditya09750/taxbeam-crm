@@ -282,7 +282,7 @@ export function DateTimePicker({
                   {mode === "datetime" && (
                     <div className="border-t border-line pt-2.5 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
                       <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted">Time Slot</p>
-                      <div className="scrollbar-thin max-h-40 sm:max-h-[238px] space-y-1 overflow-y-auto pr-1">
+                      <div className="scrollbar-thin max-h-40 sm:max-h-[238px] space-y-1 overflow-y-auto pr-0.5">
                         {TIME_SLOTS.map((slot) => {
                           const active = parsedValue !== null && slot.value === activeTimeKey;
                           return (

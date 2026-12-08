@@ -57,7 +57,7 @@ export function Modal({ open, onClose, title, subtitle, size = "md", children }:
             <Icon name="close" size={18} />
           </button>
         </div>
-        <div className="scrollbar-thin overscroll-contain my-1.5 mr-1.5 flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:pl-7 sm:pr-5 sm:py-5">
+        <div className="scrollbar-thin overscroll-contain flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:px-7 sm:py-5">
           {children}
         </div>
       </div>

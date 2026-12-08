@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { TAX_SERVICE_CATEGORIES } from "@/constants";
-import { useLeadSuiteMutations, useStagesQuery } from "@/hooks";
+import { useLeadSourcesQuery, useLeadSuiteMutations, useStagesQuery, useTaxServicesQuery } from "@/hooks";
 import { autoMapLeadHeaders, parseCsvText } from "@/lib";
 import type { LeadFormValues } from "@/lib/validations";
-import type { LeadSource } from "@/types";
 import { Button, FormField, Icon, Modal, Select, Textarea } from "@/components/ui";
 
 const TARGET_FIELDS = [
@@ -28,6 +26,8 @@ Devendra Joshi,Joshi Textiles Pvt Ltd,devendra@joshitex.in,+91 98220 44319,Compa
 export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { importLeads } = useLeadSuiteMutations();
   const { data: stages = [] } = useStagesQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
+  const { data: services = [] } = useTaxServicesQuery();
   const [step, setStep] = useState<"upload" | "map">("upload");
   const [rawCsv, setRawCsv] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
@@ -57,14 +57,12 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
   };
 
   const handleImport = async () => {
-    const validSources = new Set<LeadSource>([
-      "WEBSITE",
-      "REFERRAL",
-      "COLD_CALL",
-      "PARTNER",
-      "INBOUND_EMAIL",
-      "OTHER",
-    ]);
+    const sourceLookup = new Map<string, string>();
+    for (const s of sources) {
+      sourceLookup.set(s.code.toUpperCase(), s.code);
+      sourceLookup.set(s.name.toUpperCase(), s.code);
+    }
+    const fallbackService = services.find((s) => s.active) ?? services[0];
 
     const mappedRows: LeadFormValues[] = rows
       .map((row) => {
@@ -72,14 +70,22 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
         for (const [csvHeader, fieldKey] of Object.entries(mapping)) {
           if (fieldKey) record[fieldKey] = row[csvHeader] ?? "";
         }
-        const rawSource = (record.source ?? "WEBSITE").toUpperCase() as LeadSource;
+        const rawSource = (record.source ?? "WEBSITE").trim().toUpperCase();
+        const matchedSource = sourceLookup.get(rawSource) ?? "OTHER";
+        const matchedService = services.find(
+          (srv) =>
+            srv.name.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase() ||
+            srv.code.toLowerCase() === (record.serviceCategory ?? "").trim().toLowerCase(),
+        );
         return {
           fullName: record.fullName || "Imported Contact",
           businessName: record.businessName || "Tax Client Inquiry",
           email: record.email || "lead@example.in",
           phone: record.phone || "+91 90000 00000",
-          serviceCategory: record.serviceCategory || TAX_SERVICE_CATEGORIES[0].value,
-          source: validSources.has(rawSource) ? rawSource : "OTHER",
+          categoryId: matchedService?.categoryId ?? fallbackService?.categoryId,
+          serviceId: matchedService?.id ?? fallbackService?.id,
+          serviceCategory: matchedService?.name ?? (record.serviceCategory || fallbackService?.name || "GST Registration & Filing"),
+          source: matchedSource,
           priority: "MEDIUM" as const,
           temperature: "WARM" as const,
           stageId: defaultStageId,

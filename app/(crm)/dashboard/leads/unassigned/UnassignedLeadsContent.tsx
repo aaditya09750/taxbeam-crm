@@ -5,6 +5,7 @@ import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
 import {
   useDebounce,
+  useLeadSourcesQuery,
   useLeadsQuery,
   useLeadSuiteMutations,
   useStagesQuery,
@@ -30,6 +31,7 @@ export function UnassignedLeadsContent() {
   const { data: leads = [] } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
   const { data: stages = [] } = useStagesQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
   const { bulkAssignLeads } = useLeadSuiteMutations();
 
   const [search, setSearch] = useState("");
@@ -287,9 +289,7 @@ export function UnassignedLeadsContent() {
             onChange={setSourceFilter}
             options={[
               { value: "all", label: "All Sources" },
-              { value: "WEBSITE", label: "Website" },
-              { value: "REFERRAL", label: "Referral" },
-              { value: "COLD_CALL", label: "Cold Call" },
+              ...sources.filter((s) => s.active).map((s) => ({ value: s.code, label: s.name })),
             ]}
           />
         }

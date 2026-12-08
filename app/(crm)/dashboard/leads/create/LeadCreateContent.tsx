@@ -4,18 +4,30 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { APP_ROUTES, LEAD_SOURCE_OPTIONS, TAX_SERVICE_CATEGORIES } from "@/constants";
-import { useLeadMutations, useStagesQuery, useUsersQuery } from "@/hooks";
+import { APP_ROUTES } from "@/constants";
+import {
+  useLeadMutations,
+  useLeadSourcesQuery,
+  useStagesQuery,
+  useTaxServicesQuery,
+  useUsersQuery,
+} from "@/hooks";
 import { leadFormSchema, type LeadFormValues } from "@/lib/validations";
+import { LeadCatalogFields } from "@/components/modules/leads";
 import { Button, DateTimePicker, FormField, Icon, Input, Select, Textarea } from "@/components/ui";
 
 export function LeadCreateContent() {
   const router = useRouter();
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
+  const { data: services = [] } = useTaxServicesQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
   const { createLead } = useLeadMutations();
 
-  const leadStageOptions = stages.filter((s) => s.scope === "LEAD").map((s) => ({ value: s.id, label: s.name }));
+  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "stg-lead-new";
+  const defaultService = services.find((s) => s.active) ?? services[0];
+  const defaultSourceCode = sources.find((s) => s.active)?.code ?? "WEBSITE";
+
   const execOptions = [
     { value: "", label: "Unassigned (Orphan Queue)" },
     ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
@@ -24,6 +36,8 @@ export function LeadCreateContent() {
   const {
     control,
     register,
+    watch,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LeadFormValues>({
@@ -33,12 +47,16 @@ export function LeadCreateContent() {
       businessName: "",
       email: "",
       phone: "",
-      serviceCategory: TAX_SERVICE_CATEGORIES[0].value,
-      source: "WEBSITE",
+      categoryId: defaultService?.categoryId ?? "",
+      serviceId: defaultService?.id ?? "",
+      serviceCategory: defaultService?.name ?? "GST Registration & Filing",
+      source: defaultSourceCode,
+      subSource: "",
       priority: "HIGH",
       temperature: "HOT",
-      stageId: leadStageOptions[0]?.value ?? "stg-lead-new",
+      stageId: defaultStageId,
       assignedToId: "usr-exec-1",
+      estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
       city: "",
       state: "",
       gstOrPanRef: "",
@@ -66,7 +84,7 @@ export function LeadCreateContent() {
           <div>
             <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Create New Lead</h1>
             <p className="text-xs sm:text-sm text-muted">
-              Full lead intake page matching Unified LMS onboarding workflow.
+              Full lead intake with dynamic Categories, Tax Services, Sources &amp; Pipeline Stages.
             </p>
           </div>
         </div>
@@ -89,27 +107,23 @@ export function LeadCreateContent() {
           <FormField label="Phone Number" required error={errors.phone?.message}>
             <Input placeholder="+91 98111 45210" hasError={!!errors.phone} {...register("phone")} />
           </FormField>
-          <FormField label="Tax Service Category">
-            <Controller
-              name="serviceCategory"
-              control={control}
-              render={({ field }) => <Select options={TAX_SERVICE_CATEGORIES} value={field.value} onChange={field.onChange} />}
+
+          <LeadCatalogFields
+            control={control}
+            watch={watch}
+            setValue={setValue}
+            errors={errors}
+          />
+
+          <FormField label="Estimated Fee (INR)">
+            <Input
+              type="number"
+              className="tabular-metrics"
+              placeholder="25000"
+              {...register("estimatedValueInr", { valueAsNumber: true })}
             />
           </FormField>
-          <FormField label="Lead Source">
-            <Controller
-              name="source"
-              control={control}
-              render={({ field }) => <Select options={LEAD_SOURCE_OPTIONS} value={field.value} onChange={field.onChange} />}
-            />
-          </FormField>
-          <FormField label="Pipeline Stage">
-            <Controller
-              name="stageId"
-              control={control}
-              render={({ field }) => <Select options={leadStageOptions} value={field.value} onChange={field.onChange} />}
-            />
-          </FormField>
+
           <FormField label="Assign Owner">
             <Controller
               name="assignedToId"

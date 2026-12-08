@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { TAX_SERVICE_CATEGORIES } from "@/constants";
-import { useOperationsSuiteMutations, useUsersQuery } from "@/hooks";
+import { useEffect, useState } from "react";
+import { useOperationsSuiteMutations, useTaxServicesQuery, useUsersQuery } from "@/hooks";
 import type { CallLog } from "@/types";
 import { Button, FormField, Input, Modal, Select } from "@/components/ui";
 
@@ -13,13 +12,22 @@ interface ConvertOrphanCallModalProps {
 
 export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModalProps) {
   const { data: users = [] } = useUsersQuery();
+  const { data: services = [] } = useTaxServicesQuery();
   const { convertOrphanCallToLead } = useOperationsSuiteMutations();
+
+  const activeServices = services.filter((s) => s.active);
 
   const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [email, setEmail] = useState("");
-  const [serviceCategory, setServiceCategory] = useState<string>(TAX_SERVICE_CATEGORIES[0].value);
+  const [serviceCategory, setServiceCategory] = useState<string>("");
   const [assignedToId, setAssignedToId] = useState("usr-exec-1");
+
+  useEffect(() => {
+    if (!serviceCategory && activeServices.length > 0) {
+      setServiceCategory(activeServices[0].name);
+    }
+  }, [activeServices, serviceCategory]);
 
   const execOptions = [
     { value: "", label: "Unassigned (Leave in Queue)" },
@@ -35,7 +43,7 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
       fullName: fullName.trim(),
       businessName: businessName.trim() || `${fullName.trim()} Enterprises`,
       email: email.trim() || `contact.${call.phoneNumber.replace(/\D/g, "").slice(-6)}@taxbeam.client`,
-      serviceCategory,
+      serviceCategory: serviceCategory || activeServices[0]?.name || "GST Registration & Filing",
       assignedToId: assignedToId || null,
     });
     setFullName("");
@@ -84,7 +92,7 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
             <Select
               value={serviceCategory}
               onChange={setServiceCategory}
-              options={TAX_SERVICE_CATEGORIES.map((s) => ({ value: s.value, label: s.label }))}
+              options={activeServices.map((s) => ({ value: s.name, label: s.name }))}
             />
           </FormField>
           <FormField label="Assign Owner">

@@ -13,17 +13,21 @@ import {
   MOCK_NOTIFICATIONS,
   MOCK_PORTAL_OVERVIEW,
   MOCK_SAVED_VIEWS,
+  MOCK_SERVICE_CATEGORIES,
   MOCK_STAGE_HISTORY,
   MOCK_TASKS,
+  MOCK_TAX_SERVICES,
 } from "@/data";
 
-const SEED_VERSION = "taxbeam_crm_v2";
+const SEED_VERSION = "taxbeam_crm_v3";
 
 export const TB_STORAGE_KEYS = {
   SEEDED: "taxbeam_seeded",
   SESSION_USER: "taxbeam_session_user",
   USERS: "taxbeam_users",
   LEADS: "taxbeam_leads",
+  SERVICE_CATEGORIES: "taxbeam_service_categories",
+  TAX_SERVICES: "taxbeam_tax_services",
   LEAD_SOURCES: "taxbeam_lead_sources",
   LEAD_SUB_SOURCES: "taxbeam_lead_sub_sources",
   SAVED_VIEWS: "taxbeam_saved_lead_views",
@@ -48,6 +52,8 @@ export function ensureMockDataSeeded(force = false): void {
 
   window.localStorage.setItem(TB_STORAGE_KEYS.USERS, JSON.stringify(MOCK_MANAGED_USERS));
   window.localStorage.setItem(TB_STORAGE_KEYS.LEADS, JSON.stringify(MOCK_LEADS));
+  window.localStorage.setItem(TB_STORAGE_KEYS.SERVICE_CATEGORIES, JSON.stringify(MOCK_SERVICE_CATEGORIES));
+  window.localStorage.setItem(TB_STORAGE_KEYS.TAX_SERVICES, JSON.stringify(MOCK_TAX_SERVICES));
   window.localStorage.setItem(TB_STORAGE_KEYS.LEAD_SOURCES, JSON.stringify(MOCK_LEAD_SOURCES));
   window.localStorage.setItem(TB_STORAGE_KEYS.LEAD_SUB_SOURCES, JSON.stringify(MOCK_LEAD_SUB_SOURCES));
   window.localStorage.setItem(TB_STORAGE_KEYS.SAVED_VIEWS, JSON.stringify(MOCK_SAVED_VIEWS));

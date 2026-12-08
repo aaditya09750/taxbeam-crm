@@ -2,8 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { APP_ROUTES, LEAD_SOURCE_OPTIONS } from "@/constants";
-import { useDashboardQuery, useLeadsQuery, useUsersQuery } from "@/hooks";
+import { APP_ROUTES } from "@/constants";
+import {
+  useDashboardQuery,
+  useLeadSourcesQuery,
+  useLeadsQuery,
+  useTaxServicesQuery,
+  useUsersQuery,
+} from "@/hooks";
 import { exportRowsToCsv, formatCurrencyInr } from "@/lib";
 import type { ExecutiveActivityStat } from "@/types";
 import {
@@ -78,6 +84,8 @@ export function ReportsContent() {
   const { data } = useDashboardQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { data: users = [] } = useUsersQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
+  const { data: services = [] } = useTaxServicesQuery();
   const [ownerFilter, setOwnerFilter] = useState("all");
 
   const filteredStats = useMemo(() => {
@@ -90,19 +98,37 @@ export function ReportsContent() {
     const scopedLeads =
       ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
 
-    return LEAD_SOURCE_OPTIONS.map((opt) => {
-      const items = scopedLeads.filter((l) => l.source === opt.value);
+    return sources.map((src) => {
+      const items = scopedLeads.filter((l) => l.source === src.code);
       const won = items.filter((l) => Boolean(l.convertedCustomerId)).length;
       const valueInr = items.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0);
       return {
-        code: opt.value,
-        label: opt.label,
+        code: src.code,
+        label: src.active ? src.name : `${src.name} (Paused)`,
         total: items.length,
         won,
         valueInr,
       };
     });
-  }, [leads, ownerFilter]);
+  }, [leads, ownerFilter, sources]);
+
+  const serviceBreakdown = useMemo(() => {
+    const scopedLeads =
+      ownerFilter === "all" ? leads : leads.filter((l) => l.assignedToId === ownerFilter);
+
+    return services.map((srv) => {
+      const items = scopedLeads.filter((l) => l.serviceCategory === srv.name);
+      const won = items.filter((l) => Boolean(l.convertedCustomerId)).length;
+      const valueInr = items.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0);
+      return {
+        code: srv.code,
+        label: srv.name,
+        total: items.length,
+        won,
+        valueInr,
+      };
+    });
+  }, [leads, ownerFilter, services]);
 
   if (!data) return null;
 
@@ -220,6 +246,30 @@ export function ReportsContent() {
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted tabular-metrics">
                 <span>{item.won} won conversions</span>
+                <span className="font-medium text-ink">{formatCurrencyInr(item.valueInr)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-[var(--shadow-card)] space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm sm:text-base font-medium text-ink">Tax Service &amp; Fee Attribution</h2>
+            <p className="text-xs text-muted">Live pipeline contribution across configured Tax Services</p>
+          </div>
+          <StatusBadge label="Dynamic Catalog" tone="forest" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {serviceBreakdown.map((item) => (
+            <div key={item.code} className="rounded-2xl border border-line bg-surface-muted/45 p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-ink truncate">{item.label}</span>
+                <span className="shrink-0 text-xs font-medium text-forest tabular-metrics">{item.total}</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted tabular-metrics">
+                <span>{item.won} won</span>
                 <span className="font-medium text-ink">{formatCurrencyInr(item.valueInr)}</span>
               </div>
             </div>

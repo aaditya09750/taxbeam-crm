@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
+  useCatalogMutations,
   useDebounce,
   useLeadSourcesQuery,
   useLeadSubSourcesQuery,
@@ -11,7 +12,12 @@ import {
   useLeadsQuery,
 } from "@/hooks";
 import { cn, formatCurrencyInr } from "@/lib";
-import { leadSourceSchema, type LeadSourceFormValues } from "@/lib/validations";
+import {
+  leadSourceSchema,
+  leadSubSourceSchema,
+  type LeadSourceFormValues,
+  type LeadSubSourceFormValues,
+} from "@/lib/validations";
 import type { LeadSourceConfig } from "@/types";
 import {
   Button,
@@ -35,37 +41,36 @@ export function LeadSourcesContent() {
   const { data: subSources = [] } = useLeadSubSourcesQuery();
   const { data: leads = [] } = useLeadsQuery();
   const { createLeadSource, toggleLeadSource } = useLeadSuiteMutations();
+  const {
+    updateLeadSource,
+    deleteLeadSource,
+    createSubSource,
+    toggleSubSource,
+    deleteSubSource,
+  } = useCatalogMutations();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [addOpen, setAddOpen] = useState(false);
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+  const [editingSource, setEditingSource] = useState<LeadSourceConfig | null>(null);
+  const [managingSubFor, setManagingSubFor] = useState<LeadSourceConfig | null>(null);
 
   const debounced = useDebounce(search, 250);
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<LeadSourceFormValues>({
+  const sourceForm = useForm<LeadSourceFormValues>({
     resolver: zodResolver(leadSourceSchema),
-    defaultValues: {
-      name: "",
-      code: "",
-      colorHex: SOURCE_COLOR_PRESETS[0],
-    },
+    defaultValues: { name: "", code: "", colorHex: SOURCE_COLOR_PRESETS[0] },
   });
 
-  const selectedColor = watch("colorHex");
+  const subForm = useForm<LeadSubSourceFormValues>({
+    resolver: zodResolver(leadSubSourceSchema),
+    defaultValues: { sourceCode: "", name: "", code: "" },
+  });
+
+  const selectedColor = sourceForm.watch("colorHex");
 
   const sourceMetrics = useMemo(() => {
-    const map = new Map<
-      string,
-      { total: number; hot: number; converted: number; valueInr: number }
-    >();
-
+    const map = new Map<string, { total: number; hot: number; converted: number; valueInr: number }>();
     for (const lead of leads) {
       const bucket = map.get(lead.source) ?? { total: 0, hot: 0, converted: 0, valueInr: 0 };
       bucket.total += 1;
@@ -87,8 +92,25 @@ export function LeadSourcesContent() {
     });
   }, [sources, debounced, statusFilter]);
 
-  const totalConverted = leads.filter((l) => Boolean(l.convertedCustomerId)).length;
+  const openAddSource = () => {
+    setEditingSource(null);
+    sourceForm.reset({ name: "", code: "", colorHex: SOURCE_COLOR_PRESETS[0] });
+    setSourceModalOpen(true);
+  };
+
+  const openEditSource = (src: LeadSourceConfig) => {
+    setEditingSource(src);
+    sourceForm.reset({ name: src.name, code: src.code, colorHex: src.colorHex });
+    setSourceModalOpen(true);
+  };
+
+  const openSubSources = (src: LeadSourceConfig) => {
+    setManagingSubFor(src);
+    subForm.reset({ sourceCode: src.code, name: "", code: "" });
+  };
+
   const activeCount = sources.filter((s) => s.active).length;
+  const totalConverted = leads.filter((l) => Boolean(l.convertedCustomerId)).length;
 
   const topChannel = useMemo(() => {
     let bestName = "—";
@@ -103,15 +125,9 @@ export function LeadSourcesContent() {
     return bestName;
   }, [sources, sourceMetrics]);
 
-  const onSubmit = async (values: LeadSourceFormValues) => {
-    await createLeadSource.mutateAsync({
-      name: values.name,
-      code: values.code.toUpperCase().replace(/[^A-Z0-9_]/g, "_"),
-      colorHex: values.colorHex,
-    });
-    reset({ name: "", code: "", colorHex: SOURCE_COLOR_PRESETS[0] });
-    setAddOpen(false);
-  };
+  const activeSubList = managingSubFor
+    ? subSources.filter((s) => s.sourceCode === managingSubFor.code)
+    : [];
 
   const columns: DataColumn<LeadSourceConfig>[] = [
     {
@@ -132,22 +148,28 @@ export function LeadSourcesContent() {
     },
     {
       key: "subSources",
-      header: "Tracked Sub-Sources",
+      header: "Sub-Sources",
       render: (row) => {
         const items = subSources.filter((s) => s.sourceCode === row.code);
-        if (items.length === 0) {
-          return <span className="text-xs text-muted">Direct channel</span>;
-        }
         return (
-          <div className="flex flex-wrap gap-1.5">
-            {items.map((item) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {items.slice(0, 2).map((item) => (
               <span
                 key={item.id}
-                className="rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[11px] text-ink-soft"
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-[11px]",
+                  item.active
+                    ? "border-line bg-surface-muted text-ink-soft"
+                    : "border-line/50 bg-canvas text-subtle line-through",
+                )}
               >
                 {item.name}
               </span>
             ))}
+            {items.length > 2 && <span className="text-[11px] text-muted">+{items.length - 2}</span>}
+            <Button variant="ghost" size="sm" onClick={() => openSubSources(row)}>
+              Manage ({items.length})
+            </Button>
           </div>
         );
       },
@@ -182,13 +204,18 @@ export function LeadSourcesContent() {
       },
     },
     {
-      key: "status",
-      header: "Status",
+      key: "actions",
+      header: "Controls",
       align: "right",
       render: (row) => (
-        <div className="flex items-center justify-end gap-2">
-          <StatusBadge label={row.active ? "Active" : "Paused"} tone={row.active ? "positive" : "neutral"} />
+        <div className="flex items-center justify-end gap-1.5">
           <Switch checked={row.active} onChange={() => toggleLeadSource.mutateAsync(row.id)} />
+          <Button variant="outline" size="sm" onClick={() => openEditSource(row)} title="Edit source">
+            <Icon name="pencil" size={14} />
+          </Button>
+          <Button variant="danger" size="sm" onClick={() => deleteLeadSource.mutate(row.id)} title="Delete source">
+            <Icon name="trash" size={14} />
+          </Button>
         </div>
       ),
     },
@@ -200,10 +227,10 @@ export function LeadSourcesContent() {
         <div>
           <h1 className="text-xl sm:text-2xl font-medium tracking-tight text-ink">Lead Sources &amp; Channels</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">
-            Track acquisition sources, sub-sources, conversion efficiency, and pipeline contribution.
+            Dynamically configure acquisition sources, sub-sources, conversion efficiency &amp; attribution.
           </p>
         </div>
-        <Button variant="lime" size="sm" onClick={() => setAddOpen(true)}>
+        <Button variant="lime" size="sm" onClick={openAddSource}>
           <Icon name="plus" size={16} />
           <span>Add Lead Source</span>
         </Button>
@@ -211,12 +238,12 @@ export function LeadSourcesContent() {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard label="Configured Sources" value={sources.length} hint={`${activeCount} active channels`} icon="tag" active accent="lime" />
-        <KpiCard label="Tracked Leads" value={leads.length} hint="Across all sources" icon="users" accent="neutral" />
+        <KpiCard label="Sub-Sources" value={subSources.length} hint="Tracked UTM & campaign legs" icon="git-branch" accent="neutral" />
         <KpiCard label="Top Channel" value={topChannel} hint="Highest lead volume" icon="trending-up" accent="positive" />
         <KpiCard
           label="Source Conversions"
           value={totalConverted}
-          hint={`${leads.length > 0 ? Math.round((totalConverted / leads.length) * 100) : 0}% overall win rate`}
+          hint={`${leads.length > 0 ? Math.round((totalConverted / leads.length) * 100) : 0}% win rate`}
           icon="user-check"
           accent="positive"
         />
@@ -260,7 +287,14 @@ export function LeadSourcesContent() {
               </div>
               <div className="flex items-center justify-between text-xs text-muted tabular-metrics">
                 <span>{stats.total} leads • {stats.converted} won</span>
-                <span className="font-medium text-ink">{formatCurrencyInr(stats.valueInr)}</span>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => openSubSources(row)}>
+                    Sub-Sources
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => openEditSource(row)}>
+                    <Icon name="pencil" size={14} />
+                  </Button>
+                </div>
               </div>
             </div>
           );
@@ -268,26 +302,44 @@ export function LeadSourcesContent() {
       />
 
       <Modal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add Acquisition Lead Source"
-        subtitle="Create a clean source code for inquiry attribution & sub-source reporting."
+        open={sourceModalOpen}
+        onClose={() => setSourceModalOpen(false)}
+        title={editingSource ? `Edit Source • ${editingSource.name}` : "Add Acquisition Lead Source"}
+        subtitle="Active sources immediately populate Create Lead, Pipeline & Reporting dropdowns."
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <FormField label="Channel Name" required error={errors.name?.message}>
-            <Input {...register("name")} placeholder="e.g. LinkedIn Organic" />
+        <form
+          onSubmit={sourceForm.handleSubmit(async (values) => {
+            const code = values.code.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+            if (editingSource) {
+              await updateLeadSource.mutateAsync({
+                id: editingSource.id,
+                patch: { name: values.name, code, colorHex: values.colorHex },
+              });
+            } else {
+              await createLeadSource.mutateAsync({
+                name: values.name,
+                code,
+                colorHex: values.colorHex,
+              });
+            }
+            setSourceModalOpen(false);
+          })}
+          className="space-y-4"
+        >
+          <FormField label="Channel Name" required error={sourceForm.formState.errors.name?.message}>
+            <Input {...sourceForm.register("name")} placeholder="e.g. LinkedIn Organic" />
           </FormField>
 
           <FormField
             label="Source Code"
             required
-            error={errors.code?.message}
+            error={sourceForm.formState.errors.code?.message}
             hint="Uppercase identifier used in imports & UTM attribution."
           >
-            <Input {...register("code")} placeholder="e.g. LINKEDIN_ORG" className="font-mono uppercase" />
+            <Input {...sourceForm.register("code")} placeholder="e.g. LINKEDIN_ORG" className="font-mono uppercase" />
           </FormField>
 
-          <FormField label="Badge Accent Color" error={errors.colorHex?.message}>
+          <FormField label="Badge Accent Color" error={sourceForm.formState.errors.colorHex?.message}>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {SOURCE_COLOR_PRESETS.map((hex) => {
                 const active = selectedColor === hex;
@@ -296,7 +348,7 @@ export function LeadSourcesContent() {
                     key={hex}
                     type="button"
                     aria-label={`Select color ${hex}`}
-                    onClick={() => setValue("colorHex", hex)}
+                    onClick={() => sourceForm.setValue("colorHex", hex)}
                     className={cn(
                       "grid size-8 place-items-center rounded-full border-2 transition-transform",
                       active ? "scale-110 border-forest ring-2 ring-lime" : "border-white shadow-xs",
@@ -311,14 +363,70 @@ export function LeadSourcesContent() {
           </FormField>
 
           <div className="flex justify-end gap-2 border-t border-line pt-4">
-            <Button variant="ghost" onClick={() => setAddOpen(false)}>
+            <Button variant="ghost" onClick={() => setSourceModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="lime" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : "Save Source"}
+            <Button type="submit" variant="lime" disabled={sourceForm.formState.isSubmitting}>
+              {editingSource ? "Save Source" : "Create Source"}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(managingSubFor)}
+        onClose={() => setManagingSubFor(null)}
+        title={managingSubFor ? `Sub-Sources • ${managingSubFor.name}` : "Manage Sub-Sources"}
+        subtitle={managingSubFor ? `Configure campaign or referral tags under ${managingSubFor.code}` : ""}
+      >
+        {managingSubFor && (
+          <div className="space-y-4">
+            <form
+              onSubmit={subForm.handleSubmit(async (values) => {
+                await createSubSource.mutateAsync({
+                  sourceCode: managingSubFor.code,
+                  name: values.name,
+                  code: values.code,
+                });
+                subForm.reset({ sourceCode: managingSubFor.code, name: "", code: "" });
+              })}
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3 rounded-2xl border border-line bg-canvas/70 p-3"
+            >
+              <Input {...subForm.register("name")} placeholder="Sub-source label..." />
+              <Input {...subForm.register("code")} placeholder="CODE_TAG" className="font-mono uppercase" />
+              <Button type="submit" variant="lime" size="sm">
+                <Icon name="plus" size={14} />
+                <span>Add Sub-Source</span>
+              </Button>
+            </form>
+
+            <div className="space-y-2">
+              {activeSubList.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-line p-4 text-center text-xs text-muted">
+                  No sub-sources yet for {managingSubFor.name}.
+                </p>
+              ) : (
+                activeSubList.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-medium text-ink truncate">{sub.name}</p>
+                      <p className="text-[11px] font-mono text-muted">{sub.code}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Switch checked={sub.active} onChange={() => toggleSubSource.mutate(sub.id)} />
+                      <Button variant="danger" size="sm" onClick={() => deleteSubSource.mutate(sub.id)}>
+                        <Icon name="trash" size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

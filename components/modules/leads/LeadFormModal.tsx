@@ -3,10 +3,17 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { LEAD_SOURCE_OPTIONS, TAX_SERVICE_CATEGORIES } from "@/constants";
-import { useLeadMutations, useLeadSuiteMutations, useStagesQuery, useUsersQuery } from "@/hooks";
+import {
+  useLeadMutations,
+  useLeadSourcesQuery,
+  useLeadSuiteMutations,
+  useStagesQuery,
+  useTaxServicesQuery,
+  useUsersQuery,
+} from "@/hooks";
 import { leadFormSchema, type LeadFormValues } from "@/lib/validations";
 import type { Lead } from "@/types";
+import { LeadCatalogFields } from "@/components/modules/leads";
 import { Button, DateTimePicker, FormField, Input, Modal, Select, Textarea } from "@/components/ui";
 
 interface LeadFormModalProps {
@@ -18,10 +25,15 @@ interface LeadFormModalProps {
 export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormModalProps) {
   const { data: stages = [] } = useStagesQuery();
   const { data: users = [] } = useUsersQuery();
+  const { data: services = [] } = useTaxServicesQuery();
+  const { data: sources = [] } = useLeadSourcesQuery();
   const { createLead } = useLeadMutations();
   const { updateLead } = useLeadSuiteMutations();
 
-  const leadStageOptions = stages.filter((s) => s.scope === "LEAD").map((s) => ({ value: s.id, label: s.name }));
+  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "stg-lead-new";
+  const defaultService = services.find((s) => s.active) ?? services[0];
+  const defaultSourceCode = sources.find((s) => s.active)?.code ?? "WEBSITE";
+
   const execOptions = [
     { value: "", label: "Unassigned (Assign Later)" },
     ...users.filter((u) => u.active && u.role !== "CUSTOMER").map((u) => ({ value: u.id, label: u.name })),
@@ -30,6 +42,8 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
   const {
     control,
     register,
+    watch,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -40,12 +54,16 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
       businessName: "",
       email: "",
       phone: "",
-      serviceCategory: TAX_SERVICE_CATEGORIES[0].value,
-      source: "WEBSITE",
+      categoryId: defaultService?.categoryId ?? "",
+      serviceId: defaultService?.id ?? "",
+      serviceCategory: defaultService?.name ?? "GST Registration & Filing",
+      source: defaultSourceCode,
+      subSource: "",
       priority: "HIGH",
       temperature: "HOT",
-      stageId: leadStageOptions[0]?.value ?? "stg-lead-new",
+      stageId: defaultStageId,
       assignedToId: "usr-exec-1",
+      estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
       city: "",
       state: "",
       gstOrPanRef: "",
@@ -58,13 +76,17 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
   useEffect(() => {
     if (!open) return;
     if (editingLead) {
+      const matchedSrv = services.find((s) => s.name === editingLead.serviceCategory);
       reset({
         fullName: editingLead.fullName,
         businessName: editingLead.businessName,
         email: editingLead.email,
         phone: editingLead.phone,
+        categoryId: editingLead.categoryId ?? matchedSrv?.categoryId ?? "",
+        serviceId: editingLead.serviceId ?? matchedSrv?.id ?? "",
         serviceCategory: editingLead.serviceCategory,
         source: editingLead.source,
+        subSource: editingLead.subSource ?? "",
         priority: editingLead.priority,
         temperature: editingLead.temperature,
         stageId: editingLead.stageId,
@@ -83,12 +105,16 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
         businessName: "",
         email: "",
         phone: "",
-        serviceCategory: TAX_SERVICE_CATEGORIES[0].value,
-        source: "WEBSITE",
+        categoryId: defaultService?.categoryId ?? "",
+        serviceId: defaultService?.id ?? "",
+        serviceCategory: defaultService?.name ?? "GST Registration & Filing",
+        source: defaultSourceCode,
+        subSource: "",
         priority: "HIGH",
         temperature: "HOT",
-        stageId: leadStageOptions[0]?.value ?? "stg-lead-new",
+        stageId: defaultStageId,
         assignedToId: "usr-exec-1",
+        estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
         city: "",
         state: "",
         gstOrPanRef: "",
@@ -97,7 +123,7 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
         notesSummary: "",
       });
     }
-  }, [open, editingLead, reset]);
+  }, [open, editingLead, reset, services, defaultService, defaultSourceCode, defaultStageId]);
 
   const onSubmit = async (values: LeadFormValues) => {
     if (editingLead) {
@@ -113,7 +139,7 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
       open={open}
       onClose={onClose}
       title={editingLead ? `Edit Lead — ${editingLead.fullName}` : "Add New Tax Beam Lead"}
-      subtitle="Capture client details, service category, tax ref, temperature & owner"
+      subtitle="Dynamic categories, services, sources, sub-sources, temperature & owner"
       size="lg"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -134,31 +160,23 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
           <FormField label="Phone Number" required error={errors.phone?.message}>
             <Input placeholder="+91 98111 45210" hasError={!!errors.phone} {...register("phone")} />
           </FormField>
-          <FormField label="Tax Service Category" error={errors.serviceCategory?.message}>
-            <Controller
-              name="serviceCategory"
-              control={control}
-              render={({ field }) => (
-                <Select options={TAX_SERVICE_CATEGORIES} value={field.value} onChange={field.onChange} />
-              )}
+
+          <LeadCatalogFields
+            control={control}
+            watch={watch}
+            setValue={setValue}
+            errors={errors}
+          />
+
+          <FormField label="Estimated Fee (INR)">
+            <Input
+              type="number"
+              className="tabular-metrics"
+              placeholder="25000"
+              {...register("estimatedValueInr", { valueAsNumber: true })}
             />
           </FormField>
-          <FormField label="Lead Source" error={errors.source?.message}>
-            <Controller
-              name="source"
-              control={control}
-              render={({ field }) => (
-                <Select options={LEAD_SOURCE_OPTIONS} value={field.value} onChange={field.onChange} />
-              )}
-            />
-          </FormField>
-          <FormField label="Pipeline Stage">
-            <Controller
-              name="stageId"
-              control={control}
-              render={({ field }) => <Select options={leadStageOptions} value={field.value} onChange={field.onChange} />}
-            />
-          </FormField>
+
           <FormField label="Assign Sales Executive">
             <Controller
               name="assignedToId"
