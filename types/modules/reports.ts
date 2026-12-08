@@ -11,6 +11,7 @@ export interface StageDistributionItem {
   stageName: string;
   count: number;
   tone: string;
+  valueInr?: number;
 }
 
 export interface ExecutiveActivityStat {

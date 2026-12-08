@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { APP_ROUTES } from "@/constants";
 import { useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
-import { cn, formatIstDateTime } from "@/lib";
+import { cn, formatIstDateTime, resolveNotificationHref } from "@/lib";
 import { useSessionStore } from "@/stores";
 import { Button, EmptyState, Icon, KpiCard, ModuleSkeleton, SegmentTabs, StatusBadge } from "@/components/ui";
 
@@ -12,7 +11,8 @@ export function NotificationsContent() {
   const { user } = useSessionStore();
   const isAdmin = user?.role === "SUPER_ADMIN";
   const { data: notifications = [], isLoading, isError, error, refetch } = useNotificationsQuery();
-  const { markNotificationRead, markAllNotificationsRead, syncOverdueReminders } = useOperationsSuiteMutations();
+  const { markNotificationRead, markAllNotificationsRead, clearAllNotifications, syncOverdueReminders } =
+    useOperationsSuiteMutations();
 
   const [filterTab, setFilterTab] = useState("all");
   const [visibleLimit, setVisibleLimit] = useState(6);
@@ -70,9 +70,25 @@ export function NotificationsContent() {
             </Button>
           )}
           {unreadCount > 0 && (
-            <Button variant="lime" size="sm" onClick={() => markAllNotificationsRead.mutate()}>
+            <Button
+              variant="lime"
+              size="sm"
+              disabled={markAllNotificationsRead.isPending}
+              onClick={() => markAllNotificationsRead.mutate()}
+            >
               <Icon name="check" size={14} />
               <span>Mark All Read ({unreadCount})</span>
+            </Button>
+          )}
+          {notifications.length > 0 && (
+            <Button
+              variant={unreadCount === 0 ? "lime" : "outline"}
+              size="sm"
+              disabled={clearAllNotifications.isPending}
+              onClick={() => clearAllNotifications.mutate("all")}
+            >
+              <Icon name="trash" size={14} />
+              <span>{clearAllNotifications.isPending ? "Clearing..." : "Clear All"}</span>
             </Button>
           )}
         </div>
@@ -112,12 +128,7 @@ export function NotificationsContent() {
       ) : (
         <div className="space-y-2.5">
           {filtered.slice(0, visibleLimit).map((item) => {
-            const href =
-              item.entityType === "LEAD" && item.entityId
-                ? `${APP_ROUTES.LEADS}/${item.entityId}`
-                : item.entityType === "CUSTOMER"
-                  ? APP_ROUTES.CUSTOMERS
-                  : null;
+            const href = resolveNotificationHref(item, user?.role);
 
             return (
               <div
@@ -144,7 +155,13 @@ export function NotificationsContent() {
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-xs text-subtle tabular-metrics">{formatIstDateTime(item.createdAt)}</span>
                   {href && (
-                    <Link href={href} onClick={(e) => e.stopPropagation()}>
+                    <Link
+                      href={href}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!item.read) markNotificationRead.mutate(item.id);
+                      }}
+                    >
                       <Button variant="outline" size="sm">
                         Open
                       </Button>
@@ -158,12 +175,7 @@ export function NotificationsContent() {
           {filtered.length > 6 && (
             <div className="flex items-center justify-center gap-3 pt-2">
               {visibleLimit < filtered.length && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setVisibleLimit((prev) => prev + 6)}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={() => setVisibleLimit((prev) => prev + 6)}>
                   <Icon name="plus" size={14} />
                   <span>View More ({filtered.length - visibleLimit} remaining)</span>
                 </Button>

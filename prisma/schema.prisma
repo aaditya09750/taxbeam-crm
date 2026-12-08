@@ -290,16 +290,18 @@ model SavedLeadView {
 }
 
 model Notification {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  recipientRole   String
-  recipientUserId String?  @db.ObjectId
-  category        String
-  title           String
-  message         String
-  read            Boolean  @default(false)
-  entityType      String?
-  entityId        String?
-  createdAt       DateTime @default(now())
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  recipientRole      String
+  recipientUserId    String?  @db.ObjectId
+  category           String
+  title              String
+  message            String
+  read               Boolean  @default(false)
+  readByUserIds      String[] @default([])
+  dismissedByUserIds String[] @default([])
+  entityType         String?
+  entityId           String?
+  createdAt          DateTime @default(now())
 
   @@index([recipientUserId, read, createdAt])
   @@index([recipientRole, read])

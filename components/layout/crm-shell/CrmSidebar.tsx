@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CRM_NAV_ITEMS, ROLE_LABELS } from "@/constants";
 import { useBrandingQuery, useCallsQuery, useFollowUpsQuery, useNotificationsQuery, useTasksQuery } from "@/hooks";
-import { cn } from "@/lib";
+import { cn, filterNotificationsForInbox } from "@/lib";
 import { useSessionStore, useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
 import { Avatar, Icon, Tooltip } from "@/components/ui";
@@ -35,8 +35,7 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
     pendingTasks: tasks.filter((t) => t.status !== "COMPLETED").length,
     overdueFollowUps: followUps.filter((f) => f.status === "OVERDUE").length,
     missedCalls: calls.filter((c) => c.status === "MISSED").length,
-    unreadNotifications: notifications.filter((n) => !n.read && (n.recipientRole === role || role === "SUPER_ADMIN"))
-      .length,
+    unreadNotifications: filterNotificationsForInbox(notifications, user).filter((n) => !n.read).length,
   };
 
   const toggleSubmenu = (id: string) => {
@@ -156,13 +155,7 @@ export function CrmSidebar({ mobile = false, onNavigate }: { mobile?: boolean; o
                   }
 
                   return (
-                    <Tooltip
-                      key={item.href}
-                      content={item.label}
-                      side="right"
-                      disabled={!collapsed}
-                      className="w-full"
-                    >
+                    <Tooltip key={item.href} content={item.label} side="right" disabled={!collapsed} className="w-full">
                       <Link
                         href={item.href}
                         onClick={onNavigate}

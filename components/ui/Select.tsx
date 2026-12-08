@@ -57,16 +57,13 @@ export function Select({
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const openAbove =
-      menuPlacement === "top" ||
-      (menuPlacement === "auto" && spaceBelow < 236 && spaceAbove > spaceBelow);
+      menuPlacement === "top" || (menuPlacement === "auto" && spaceBelow < 236 && spaceAbove > spaceBelow);
 
     const width = Math.max(rect.width, 132);
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
 
     setCoords(
-      openAbove
-        ? { left, width, bottom: window.innerHeight - rect.top + 6 }
-        : { left, width, top: rect.bottom + 6 },
+      openAbove ? { left, width, bottom: window.innerHeight - rect.top + 6 } : { left, width, top: rect.bottom + 6 },
     );
   }, [menuPlacement]);
 

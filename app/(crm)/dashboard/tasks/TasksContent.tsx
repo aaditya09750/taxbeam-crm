@@ -52,8 +52,7 @@ export function TasksContent() {
   const INITIAL_BOARD_CARDS = 6;
   const expandBoardCol = (key: string) =>
     setBoardLimits((prev) => ({ ...prev, [key]: (prev[key] ?? INITIAL_BOARD_CARDS) + INITIAL_BOARD_CARDS }));
-  const collapseBoardCol = (key: string) =>
-    setBoardLimits((prev) => ({ ...prev, [key]: INITIAL_BOARD_CARDS }));
+  const collapseBoardCol = (key: string) => setBoardLimits((prev) => ({ ...prev, [key]: INITIAL_BOARD_CARDS }));
 
   const debounced = useDebounce(search, 250);
 
@@ -289,7 +288,10 @@ export function TasksContent() {
             const isExpanded = colLimit > INITIAL_BOARD_CARDS && colTasks.length > INITIAL_BOARD_CARDS;
 
             return (
-              <div key={col.status} className="flex flex-col rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5">
+              <div
+                key={col.status}
+                className="flex flex-col rounded-[24px] border border-line bg-surface-muted/55 p-3.5 space-y-2.5"
+              >
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
                     <span className={cn("size-2.5 rounded-full border border-forest/20", col.dot)} />

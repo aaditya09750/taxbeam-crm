@@ -261,6 +261,18 @@ export function useOperationsSuiteMutations() {
     },
   });
 
+  const clearAllNotifications = useMutation({
+    mutationFn: (mode: "all" | "read" = "all") => userSettingsService.clearAllNotifications(mode),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["taxbeam", "notifications"] });
+      if ((res?.clearedCount ?? 0) > 0) {
+        toast.success(`Cleared ${res.clearedCount} notification(s).`);
+      } else {
+        toast.info("Notifications already clear.");
+      }
+    },
+  });
+
   return {
     toggleCustomerPortal,
     updateCustomerStage,
@@ -284,5 +296,6 @@ export function useOperationsSuiteMutations() {
     saveBranding,
     markNotificationRead,
     markAllNotificationsRead,
+    clearAllNotifications,
   };
 }

@@ -168,9 +168,52 @@ export async function runConversionAndPortalScenario(
     );
 
     const custNotifs = await newClient.request<AppNotification[]>("/api/notifications");
+    const portalUpdateNotif = custNotifs.data?.find((n) => n.category === "PORTAL_UPDATE" && n.message === officialMsg);
+    assert(portalUpdateNotif, "PORTAL_UPDATE notification missing for Customer");
+
+    // Verify notification isolation + non-destructive admin read + read-all + clear-all lifecycle
+    const rahulNotifsBefore = await clients.rahul.request<AppNotification[]>("/api/notifications");
     assert(
-      custNotifs.data?.some((n) => n.category === "PORTAL_UPDATE" && n.message === officialMsg),
-      "PORTAL_UPDATE notification missing for Customer",
+      !rahulNotifsBefore.data?.some((n) => n.id === portalUpdateNotif.id),
+      "Sales Executive must NOT receive another user's private CUSTOMER notification",
+    );
+
+    const adminReadRes = await clients.admin.request(`/api/notifications/${portalUpdateNotif.id}/read`, {
+      method: "PATCH",
+    });
+    assertEqual(adminReadRes.status, 200, "Admin read-mark on notification must succeed");
+
+    const custNotifsAfterAdminRead = await newClient.request<AppNotification[]>("/api/notifications");
+    const untouchedForCust = custNotifsAfterAdminRead.data?.find((n) => n.id === portalUpdateNotif.id);
+    assertEqual(
+      untouchedForCust?.read,
+      false,
+      "Super Admin marking an item read must NEVER clobber Customer's unread state",
+    );
+
+    const custReadAll = await newClient.request("/api/notifications/read-all", { method: "POST" });
+    assertEqual(custReadAll.status, 200, "Customer POST /api/notifications/read-all failed");
+
+    const custNotifsRead = await newClient.request<AppNotification[]>("/api/notifications");
+    assert(
+      (custNotifsRead.data ?? []).every((n) => n.read),
+      "All customer notifications must be marked read after /read-all",
+    );
+
+    const custClearAll = await newClient.request<{ clearedCount: number }>("/api/notifications?mode=all", {
+      method: "DELETE",
+    });
+    assertEqual(custClearAll.status, 200, "Customer DELETE /api/notifications failed");
+    assert((custClearAll.data?.clearedCount ?? 0) >= 2, "Expected clearedCount >= 2 for customer inbox");
+
+    const custNotifsCleared = await newClient.request<AppNotification[]>("/api/notifications");
+    assertEqual(custNotifsCleared.data?.length ?? -1, 0, "Customer inbox must be empty after Clear All");
+
+    const rahulNotifsAfter = await clients.rahul.request<AppNotification[]>("/api/notifications");
+    assertEqual(
+      rahulNotifsAfter.data?.length,
+      rahulNotifsBefore.data?.length,
+      "Clearing one user's inbox must preserve sibling executives' notifications",
     );
 
     // Pause portal -> verify Customer immediately locked out (403 ACCOUNT_SUSPENDED / PORTAL_PAUSED)

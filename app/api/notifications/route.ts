@@ -11,3 +11,15 @@ export async function GET(req: NextRequest) {
     return errorJson(err);
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await requireSession(req);
+    const modeParam = req.nextUrl.searchParams.get("mode");
+    const mode = modeParam === "read" ? "read" : "all";
+    const result = await userSettingsServerService.clearAllNotifications(session, mode);
+    return okJson(result);
+  } catch (err) {
+    return errorJson(err);
+  }
+}

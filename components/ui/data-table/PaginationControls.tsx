@@ -21,10 +21,7 @@ export interface PaginationState<T> {
 /**
  * Computes clamped slice & page bounds cleanly without state-sync effects.
  */
-export function useClientPagination<T>(
-  items: T[],
-  defaultPageSize = 10,
-): PaginationState<T> {
+export function useClientPagination<T>(items: T[], defaultPageSize = 10): PaginationState<T> {
   const [page, setPageRaw] = useState(1);
   const [pageSize, setPageSizeRaw] = useState(defaultPageSize);
 
@@ -33,10 +30,7 @@ export function useClientPagination<T>(
   const safePage = Math.min(Math.max(1, page), totalPages);
   const startIndex = (safePage - 1) * pageSize;
 
-  const pageItems = useMemo(
-    () => items.slice(startIndex, startIndex + pageSize),
-    [items, startIndex, pageSize],
-  );
+  const pageItems = useMemo(() => items.slice(startIndex, startIndex + pageSize), [items, startIndex, pageSize]);
 
   const setPage = (next: number) => {
     setPageRaw(Math.min(Math.max(1, next), totalPages));
@@ -112,8 +106,11 @@ export function PaginationControls({
       {/* Left summary + Custom Rows Selector */}
       <div className="flex flex-wrap items-center gap-3 text-muted tabular-metrics">
         <span>
-          Showing <strong className="font-medium text-ink">{startItem}–{endItem}</strong> of{" "}
-          <strong className="font-medium text-ink">{totalItems}</strong>
+          Showing{" "}
+          <strong className="font-medium text-ink">
+            {startItem}–{endItem}
+          </strong>{" "}
+          of <strong className="font-medium text-ink">{totalItems}</strong>
         </span>
 
         <div className="flex items-center gap-2">

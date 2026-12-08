@@ -66,7 +66,8 @@ export function useNotificationsQuery() {
   return useQuery({
     queryKey: ["taxbeam", "notifications"],
     queryFn: () => crmClientService.getNotifications(),
-    staleTime: 1000 * 60 * 2,
+    staleTime: 1000 * 30,
+    refetchOnWindowFocus: true,
   });
 }
 

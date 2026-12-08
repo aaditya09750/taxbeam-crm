@@ -42,6 +42,13 @@ export async function runReportsScopingScenario(
     const stageDistTotal = adminDash.data.stageDistribution.reduce((sum, s) => sum + s.count, 0);
     assertEqual(stageDistTotal, adminDash.data.totalLeads, "Stage distribution sum must equal totalLeads");
 
+    const stageDistValueSum = adminDash.data.stageDistribution.reduce((sum, s) => sum + (s.valueInr ?? 0), 0);
+    assertEqual(
+      stageDistValueSum,
+      adminDash.data.pipelineValueInr,
+      "Stage distribution valueInr sum must match dashboard pipelineValueInr",
+    );
+
     const dbTotalCalls = await prisma.callLog.count();
     assertEqual(adminDash.data.totalCalls, dbTotalCalls, "Admin totalCalls must match MongoDB CallLog count");
 

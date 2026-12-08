@@ -1,12 +1,21 @@
 "use client";
 
+import { useMemo } from "react";
 import { useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
-import { cn, formatIstDateTime } from "@/lib";
+import { cn, filterNotificationsForInbox, formatIstDateTime } from "@/lib";
+import { useSessionStore } from "@/stores";
 import { Button, EmptyState, Icon, ModuleSkeleton, StatusBadge } from "@/components/ui";
 
 export function PortalNotificationsContent() {
+  const { user } = useSessionStore();
   const { data: notifications = [], isLoading, isError, error, refetch } = useNotificationsQuery();
-  const { markNotificationRead, markAllNotificationsRead } = useOperationsSuiteMutations();
+  const { markNotificationRead, markAllNotificationsRead, clearAllNotifications } = useOperationsSuiteMutations();
+
+  const clientNotifications = useMemo(
+    () => filterNotificationsForInbox(notifications, user, { portalOnly: true }),
+    [notifications, user],
+  );
+  const unreadCount = useMemo(() => clientNotifications.filter((n) => !n.read).length, [clientNotifications]);
 
   if (isLoading && notifications.length === 0) {
     return <ModuleSkeleton />;
@@ -27,9 +36,6 @@ export function PortalNotificationsContent() {
     );
   }
 
-  const clientNotifications = notifications.filter((n) => n.recipientRole === "CUSTOMER");
-  const unreadCount = clientNotifications.filter((n) => !n.read).length;
-
   return (
     <div className="space-y-4">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -37,12 +43,30 @@ export function PortalNotificationsContent() {
           <h1 className="text-xl font-medium text-ink">Status Notifications</h1>
           <p className="text-xs text-muted">Official milestones and filing updates released for your account</p>
         </div>
-        {unreadCount > 0 && (
-          <Button variant="outline" size="sm" onClick={() => markAllNotificationsRead.mutate()}>
-            <Icon name="check" size={14} />
-            <span>Mark All Read ({unreadCount})</span>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {unreadCount > 0 && (
+            <Button
+              variant="lime"
+              size="sm"
+              disabled={markAllNotificationsRead.isPending}
+              onClick={() => markAllNotificationsRead.mutate()}
+            >
+              <Icon name="check" size={14} />
+              <span>Mark All Read ({unreadCount})</span>
+            </Button>
+          )}
+          {clientNotifications.length > 0 && (
+            <Button
+              variant={unreadCount === 0 ? "lime" : "outline"}
+              size="sm"
+              disabled={clearAllNotifications.isPending}
+              onClick={() => clearAllNotifications.mutate("all")}
+            >
+              <Icon name="trash" size={14} />
+              <span>{clearAllNotifications.isPending ? "Clearing..." : "Clear All"}</span>
+            </Button>
+          )}
+        </div>
       </header>
 
       {clientNotifications.length === 0 ? (

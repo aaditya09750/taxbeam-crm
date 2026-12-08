@@ -745,4 +745,45 @@ export async function seedRichDataset(prisma: PrismaClient, ctx: RichSeedBaseCon
     }
     await prisma.notification.createMany({ data: notifs });
   }
+
+  const adminNotifCount = await prisma.notification.count({ where: { recipientRole: "SUPER_ADMIN" } });
+  if (adminNotifCount === 0 && seededLeads.length > 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          recipientRole: "SUPER_ADMIN",
+          recipientUserId: ctx.adminUser.id,
+          category: "STAGE_CHANGE",
+          title: `High-Value Pipeline Stage Alert (${seededLeads[0].leadCode})`,
+          message: `${seededLeads[0].fullName} (${seededLeads[0].businessName}) reached advanced compliance stage review.`,
+          read: false,
+          entityType: "LEAD",
+          entityId: seededLeads[0].id,
+          createdAt: daysFromTodayAt(0, 10, 15),
+        },
+        {
+          recipientRole: "SUPER_ADMIN",
+          recipientUserId: ctx.adminUser.id,
+          category: "FOLLOW_UP",
+          title: "Daily SLA & Overdue Escalation Summary",
+          message: "Executive follow-up queue has overdue reminders requiring delegation review.",
+          read: false,
+          entityType: "LEAD",
+          entityId: seededLeads[Math.min(1, seededLeads.length - 1)].id,
+          createdAt: daysFromTodayAt(0, 9, 30),
+        },
+        {
+          recipientRole: "SUPER_ADMIN",
+          recipientUserId: ctx.adminUser.id,
+          category: "PORTAL_UPDATE",
+          title: "Portal Engagement Milestone Published",
+          message: `${seededCustomers[0]?.businessName ?? "Client"} portal timeline updated successfully.`,
+          read: true,
+          entityType: "CUSTOMER",
+          entityId: seededCustomers[0]?.id,
+          createdAt: daysFromTodayAt(-1, 16, 45),
+        },
+      ],
+    });
+  }
 }

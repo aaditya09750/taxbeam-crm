@@ -77,12 +77,16 @@ export const crmServerService = {
       conversionRate,
       pipelineHealthScore,
       pipelineValueInr,
-      stageDistribution: leadStages.map((stage) => ({
-        stageId: stage.id,
-        stageName: stage.name,
-        count: MOCK_LEADS.filter((l) => l.stageId === stage.id).length,
-        tone: stage.colorTone,
-      })),
+      stageDistribution: leadStages.map((stage) => {
+        const stageLeads = MOCK_LEADS.filter((l) => l.stageId === stage.id);
+        return {
+          stageId: stage.id,
+          stageName: stage.name,
+          count: stageLeads.length,
+          tone: stage.colorTone,
+          valueInr: stageLeads.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0),
+        };
+      }),
       executiveStats: [],
       weeklyCallTrend: DEFAULT_WEEKLY_CALL_TREND,
       callTrendsByPeriod: DEFAULT_CALL_TRENDS,

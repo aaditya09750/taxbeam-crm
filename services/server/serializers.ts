@@ -299,7 +299,9 @@ export function serializeSavedView(row: PrismaSavedLeadView): SavedLeadView {
   };
 }
 
-export function serializeNotification(row: PrismaNotification): AppNotification {
+export function serializeNotification(row: PrismaNotification, viewerUserId?: string): AppNotification {
+  const readByUserIds = Array.isArray(row.readByUserIds) ? row.readByUserIds : [];
+  const isReadForViewer = Boolean(row.read) || Boolean(viewerUserId && readByUserIds.includes(viewerUserId));
   return {
     id: row.id,
     recipientRole: row.recipientRole as UserRole,
@@ -307,7 +309,7 @@ export function serializeNotification(row: PrismaNotification): AppNotification 
     category: row.category as NotificationCategory,
     title: row.title,
     message: row.message,
-    read: row.read,
+    read: isReadForViewer,
     entityType: (row.entityType as EntityType) ?? undefined,
     entityId: row.entityId ?? undefined,
     createdAt: row.createdAt.toISOString(),

@@ -294,6 +294,16 @@ export const userSettingsService = {
     );
   },
 
+  async clearAllNotifications(mode: "all" | "read" = "all"): Promise<{ clearedCount: number }> {
+    if (isApiDataMode) {
+      return apiRequest<{ clearedCount: number }>(`/api/notifications?mode=${mode}`, { method: "DELETE" });
+    }
+    const all = await this.listNotifications();
+    const kept = mode === "read" ? all.filter((n) => !n.read) : [];
+    writeStorageJson(TB_STORAGE_KEYS.NOTIFICATIONS, kept);
+    return { clearedCount: all.length - kept.length };
+  },
+
   async syncOverdueReminders(): Promise<{
     overdueTasksMarked: number;
     overdueFollowUpsMarked: number;

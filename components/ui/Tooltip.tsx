@@ -23,14 +23,7 @@ interface TooltipPos {
   resolvedSide: TooltipSide;
 }
 
-export function Tooltip({
-  content,
-  side = "top",
-  disabled = false,
-  className,
-  style,
-  children,
-}: TooltipProps) {
+export function Tooltip({ content, side = "top", disabled = false, className, style, children }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<TooltipPos>({ top: 0, left: 0, resolvedSide: side });
   const anchorRef = useRef<HTMLSpanElement>(null);

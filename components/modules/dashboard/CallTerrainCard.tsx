@@ -3,14 +3,7 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { APP_ROUTES } from "@/constants";
-import {
-  buildTerrainSurface,
-  cn,
-  formatCurrencyInr,
-  ridgeLineY,
-  sampleTrendPoint,
-  type TerrainSurfaceGeometry,
-} from "@/lib";
+import { buildTerrainSurface, cn, formatCurrencyInr, sampleTerrainY, type TerrainSurfaceGeometry } from "@/lib";
 import type { CallProviderTrendKey, CallTrendPeriod, DashboardOverviewData } from "@/types";
 import { Icon, Tooltip } from "@/components/ui";
 
@@ -22,7 +15,6 @@ interface CallTerrainCardProps {
 }
 
 const PERIOD_OPTIONS: CallTrendPeriod[] = ["24h", "7d", "30d"];
-const DEFAULT_BEACON_X = 462;
 
 const PROVIDER_LABELS: Record<CallProviderTrendKey, string> = {
   ALL: "All Lines",
@@ -74,10 +66,19 @@ const TerrainMeshSvg = memo(function TerrainMeshSvg({
       </g>
 
       <path
+        d={surface.connectedLinePath}
+        fill="none"
+        stroke="#7DA632"
+        strokeWidth="1.25"
+        strokeDasharray="4 4"
+        opacity="0.42"
+      />
+
+      <path
         d={surface.ridgeLinePath}
         fill="none"
         stroke={`url(#${uid}-ridge-stroke)`}
-        strokeWidth="1.9"
+        strokeWidth="2"
         className="tb-draw-line"
       />
     </svg>
@@ -92,10 +93,11 @@ export function CallTerrainCard({
   const uid = useId().replace(/:/g, "");
   const [period, setPeriod] = useState<CallTrendPeriod>("7d");
   const [provider, setProvider] = useState<CallProviderTrendKey>("ALL");
-  const [displayX, setDisplayX] = useState<number>(DEFAULT_BEACON_X);
+  const [isHovered, setIsHovered] = useState(false);
+  const [displayX, setDisplayX] = useState<number>(361);
 
-  const targetXRef = useRef<number>(DEFAULT_BEACON_X);
-  const currentXRef = useRef<number>(DEFAULT_BEACON_X);
+  const targetXRef = useRef<number>(361);
+  const currentXRef = useRef<number>(361);
   const rafRef = useRef<number | null>(null);
 
   const animateTowardTarget = useCallback(() => {
@@ -107,7 +109,7 @@ export function CallTerrainCard({
         rafRef.current = null;
         return;
       }
-      currentXRef.current += diff * 0.24;
+      currentXRef.current += diff * 0.28;
       setDisplayX(currentXRef.current);
       rafRef.current = requestAnimationFrame(tick);
     };
@@ -124,16 +126,17 @@ export function CallTerrainCard({
   }, []);
 
   const setTargetHover = useCallback(
-    (x: number) => {
+    (x: number, snap = false) => {
       targetXRef.current = x;
+      if (snap) {
+        currentXRef.current = x;
+        setDisplayX(x);
+        return;
+      }
       animateTowardTarget();
     },
     [animateTowardTarget],
   );
-
-  const variant =
-    PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
-  const surface = useMemo(() => buildTerrainSurface(variant), [variant]);
 
   const series = useMemo(() => {
     const providerSeries = callTrendsByProvider?.[provider]?.[period];
@@ -142,6 +145,10 @@ export function CallTerrainCard({
     }
     return callTrendsByPeriod[period] ?? callTrendsByPeriod["7d"] ?? [];
   }, [callTrendsByProvider, callTrendsByPeriod, period, provider]);
+
+  const variant =
+    PERIOD_OPTIONS.indexOf(period) * 0.35 + (provider === "ALL" ? 0 : provider === "ZOOM_PHONE" ? 0.55 : 0.95);
+  const surface = useMemo(() => buildTerrainSurface(series, variant), [series, variant]);
 
   const totals = useMemo(() => {
     const calls = series.reduce((acc, s) => acc + s.calls, 0);
@@ -155,58 +162,135 @@ export function CallTerrainCard({
   }, [series]);
 
   const pointX = displayX;
-  const pointY = ridgeLineY(pointX, variant);
-  const sampled = sampleTrendPoint(series, pointX / 722);
+  const pointY = sampleTerrainY(surface, pointX);
+
+  const activeBucket = useMemo(() => {
+    if (surface.bucketPoints.length === 0) {
+      return { x: pointX, y: pointY, point: { label: "Now", calls: 0, connected: 0 }, index: 0 };
+    }
+    let bestIdx = 0;
+    let minDist = Math.abs(surface.bucketPoints[0].x - pointX);
+    for (let i = 1; i < surface.bucketPoints.length; i++) {
+      const dist = Math.abs(surface.bucketPoints[i].x - pointX);
+      if (dist < minDist) {
+        minDist = dist;
+        bestIdx = i;
+      }
+    }
+    return { ...surface.bucketPoints[bestIdx], index: bestIdx };
+  }, [surface.bucketPoints, pointX, pointY]);
+
+  const sampled = activeBucket.point;
   const sampledRate = sampled.calls > 0 ? ((sampled.connected / sampled.calls) * 100).toFixed(1) : "0.0";
 
   const beaconLeftPct = (pointX / 722) * 100;
   const beaconTopPct = (pointY / 420) * 100;
-  const placeCardAbove = pointY > 200;
-  const tooltipLeftPct = Math.max(4, Math.min(54, beaconLeftPct - (pointX > 420 ? 22 : 10)));
-  const tooltipTopPct = placeCardAbove ? Math.max(18, beaconTopPct - 41) : Math.min(52, beaconTopPct + 7);
+  const placeCardAbove = pointY > 215;
+  const tooltipLeftPct = Math.max(3.5, Math.min(54, beaconLeftPct - (pointX > 420 ? 22 : 10)));
+  const tooltipTopPct = placeCardAbove ? Math.max(16, beaconTopPct - 40) : Math.min(52, beaconTopPct + 7);
 
   const nextProvider = () => {
     const order: CallProviderTrendKey[] = ["ALL", "ZOOM_PHONE", "RINGCENTRAL"];
     setProvider(order[(order.indexOf(provider) + 1) % order.length]);
-    setTargetHover(DEFAULT_BEACON_X);
+    setIsHovered(false);
+  };
+
+  const resolveCanvasX = (clientX: number, rect: DOMRect) =>
+    Math.max(14, Math.min(708, ((clientX - rect.left) / rect.width) * 722));
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (surface.bucketPoints.length === 0) return;
+    if (e.key === "Escape") {
+      setIsHovered(false);
+      return;
+    }
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const delta = e.key === "ArrowRight" ? 1 : -1;
+      const nextIndex = Math.max(0, Math.min(surface.bucketPoints.length - 1, activeBucket.index + delta));
+      setIsHovered(true);
+      setTargetHover(surface.bucketPoints[nextIndex].x, true);
+    }
   };
 
   return (
     <section
+      tabIndex={0}
       aria-label="Call activity and conversion terrain chart"
+      onKeyDown={handleKeyDown}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setIsHovered(false);
+        }
+      }}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "touch") return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (e.clientY - rect.top < 58) return;
+        setTargetHover(resolveCanvasX(e.clientX, rect), true);
+        setIsHovered(true);
+      }}
       onPointerMove={(e) => {
         if (e.pointerType === "touch") return;
         const rect = e.currentTarget.getBoundingClientRect();
-        if (e.clientY - rect.top < 56) return;
-        const x = Math.max(24, Math.min(698, ((e.clientX - rect.left) / rect.width) * 722));
-        setTargetHover(x);
+        if (e.clientY - rect.top < 58 || rect.bottom - e.clientY < 32) {
+          setIsHovered(false);
+          return;
+        }
+        const x = resolveCanvasX(e.clientX, rect);
+        if (!isHovered) {
+          setTargetHover(x, true);
+          setIsHovered(true);
+        } else {
+          setTargetHover(x);
+        }
       }}
       onPointerDown={(e) => {
         if (e.pointerType !== "touch") return;
         const rect = e.currentTarget.getBoundingClientRect();
-        if (e.clientY - rect.top < 56) return;
-        const x = Math.max(24, Math.min(698, ((e.clientX - rect.left) / rect.width) * 722));
-        setTargetHover(x);
+        if (e.clientY - rect.top < 58) return;
+        setTargetHover(resolveCanvasX(e.clientX, rect), true);
+        setIsHovered(true);
       }}
-      onPointerLeave={() => setTargetHover(DEFAULT_BEACON_X)}
-      className="relative isolate flex min-h-[340px] sm:min-h-[385px] flex-col justify-between overflow-hidden rounded-[26px] sm:rounded-[30px] border border-line/90 bg-surface shadow-[var(--shadow-card)] min-w-0 cursor-crosshair"
+      onPointerLeave={() => setIsHovered(false)}
+      className="relative isolate flex min-h-[340px] sm:min-h-[385px] flex-col justify-between overflow-hidden rounded-[26px] sm:rounded-[30px] border border-line/90 bg-surface shadow-[var(--shadow-card)] min-w-0 cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-ring"
     >
-      <TerrainMeshSvg uid={uid} surface={surface} animKey={`${period}-${provider}`} />
+      <TerrainMeshSvg uid={uid} surface={surface} animKey={`${period}-${provider}-${series.length}`} />
 
-      {/* Circular Glowing Lime Beacon (never warped by SVG aspect ratio & always unobstructed) */}
+      {/* Dashed Vertical Marker Drop-Line (Hover Only) */}
+      <div
+        aria-hidden="true"
+        style={{
+          left: `${beaconLeftPct}%`,
+          top: `${beaconTopPct}%`,
+          height: `${Math.max(4, 89 - beaconTopPct)}%`,
+        }}
+        className={cn(
+          "pointer-events-none absolute z-10 w-px -translate-x-1/2 border-l border-dashed border-olive-stroke/45 transition-opacity duration-150",
+          isHovered ? "opacity-100" : "opacity-0",
+        )}
+      />
+
+      {/* Circular Glowing Lime Beacon (Hover Only) */}
       <div
         aria-hidden="true"
         style={{ left: `${beaconLeftPct}%`, top: `${beaconTopPct}%` }}
-        className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
+        className={cn(
+          "pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150",
+          isHovered ? "opacity-100 scale-100" : "opacity-0 scale-75",
+        )}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-lime/30">
+        <span className="grid size-8 place-items-center rounded-full bg-lime/35">
           <span className="size-4 rounded-full bg-lime border-2 border-surface shadow-xs" />
         </span>
       </div>
 
       {/* Header Row: Title + Period Dot Pills + Provider Selector */}
       <div
-        onPointerMove={(e) => e.stopPropagation()}
+        onPointerMove={(e) => {
+          e.stopPropagation();
+          setIsHovered(false);
+        }}
         className="relative z-30 flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5 cursor-default"
       >
         <div className="min-w-0">
@@ -230,7 +314,7 @@ export function CallTerrainCard({
                   aria-pressed={active}
                   onClick={() => {
                     setPeriod(item);
-                    setTargetHover(DEFAULT_BEACON_X);
+                    setIsHovered(false);
                   }}
                   className={cn(
                     "inline-flex h-8 sm:h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-xs transition-all",
@@ -260,10 +344,13 @@ export function CallTerrainCard({
         </div>
       </div>
 
-      {/* Frosted Floating Callout Card (pointer-events-none so hover scrub never flickers) */}
+      {/* Frosted Floating Callout Card (Shown strictly on hover / active focus) */}
       <div
         style={{ left: `${tooltipLeftPct}%`, top: `${tooltipTopPct}%` }}
-        className="pointer-events-none absolute z-20 w-[176px] sm:w-[196px] rounded-[20px] border border-line-strong/80 bg-[radial-gradient(ellipse_at_78%_95%,rgba(210,238,57,0.3),transparent_75%),rgba(255,255,255,0.88)] p-3.5 sm:p-4 backdrop-blur-md shadow-[var(--shadow-float)]"
+        className={cn(
+          "pointer-events-none absolute z-20 w-[184px] sm:w-[204px] rounded-[20px] border border-line-strong/80 bg-[radial-gradient(ellipse_at_78%_95%,rgba(210,238,57,0.3),transparent_75%),rgba(255,255,255,0.9)] p-3.5 sm:p-4 backdrop-blur-md shadow-[var(--shadow-float)] transition-all duration-150",
+          isHovered ? "opacity-100 scale-100" : "opacity-0 scale-95",
+        )}
       >
         <p className="text-[11px] font-medium text-muted truncate">
           {sampled.label} • {sampled.calls} calls ({sampled.connected} connected)
@@ -278,8 +365,12 @@ export function CallTerrainCard({
           <Link
             href={APP_ROUTES.CALLS}
             aria-label="Open full calls log"
+            tabIndex={isHovered ? 0 : -1}
             onPointerMove={(e) => e.stopPropagation()}
-            className="pointer-events-auto grid size-10 shrink-0 place-items-center rounded-full bg-lime text-ink shadow-xs transition-all hover:bg-lime-hover hover:-rotate-6"
+            className={cn(
+              "grid size-10 shrink-0 place-items-center rounded-full bg-lime text-ink shadow-xs transition-all hover:bg-lime-hover hover:-rotate-6",
+              isHovered ? "pointer-events-auto" : "pointer-events-none",
+            )}
           >
             <Icon name="arrow-up-right" size={18} />
           </Link>

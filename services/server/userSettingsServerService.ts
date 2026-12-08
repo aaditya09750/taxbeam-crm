@@ -291,57 +291,132 @@ export const userSettingsServerService = {
   },
 
   async listNotifications(session: AuthenticatedSession): Promise<AppNotification[]> {
-    const where =
-      session.role === "SUPER_ADMIN"
-        ? {}
-        : {
-            OR: [
-              { recipientUserId: session.id },
-              {
-                AND: [
-                  { recipientRole: session.role },
-                  { OR: [{ recipientUserId: null }, { recipientUserId: { isSet: false } }] },
-                ],
-              },
-            ],
-          };
-    const rows = await prisma.notification.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: 60,
-    });
-    return rows.map(serializeNotification);
+    const rows = await fetchVisibleNotificationRows(session);
+    return rows.slice(0, 60).map((row) => serializeNotification(row, session.id));
   },
 
   async markNotificationRead(session: AuthenticatedSession, idRaw: string): Promise<void> {
     const id = assertValidObjectId(idRaw, "Notification");
     const note = await prisma.notification.findUnique({ where: { id } });
     if (!note) return;
-    if (session.role !== "SUPER_ADMIN" && note.recipientUserId && note.recipientUserId !== session.id) {
+
+    const isDirectOwner = note.recipientUserId === session.id;
+    const isRoleBroadcastForSession = !note.recipientUserId && note.recipientRole === session.role;
+    if (session.role !== "SUPER_ADMIN" && !isDirectOwner && !isRoleBroadcastForSession) {
       throw new ApiError(403, "FORBIDDEN", "Cannot modify another user's notification.");
     }
-    await prisma.notification.update({ where: { id }, data: { read: true } });
+
+    if (isDirectOwner) {
+      if (!note.read) {
+        await prisma.notification.update({ where: { id }, data: { read: true } });
+      }
+      return;
+    }
+
+    const nextReadBy = appendUniqueUserId(note.readByUserIds, session.id);
+    if (nextReadBy.length !== (note.readByUserIds ?? []).length) {
+      await prisma.notification.update({ where: { id }, data: { readByUserIds: nextReadBy } });
+    }
   },
 
   async markAllNotificationsRead(session: AuthenticatedSession): Promise<void> {
-    if (session.role === "SUPER_ADMIN") {
-      await prisma.notification.updateMany({ where: { read: false }, data: { read: true } });
-      return;
-    }
     await prisma.notification.updateMany({
-      where: {
-        read: false,
-        OR: [
-          { recipientUserId: session.id },
-          {
-            AND: [
-              { recipientRole: session.role },
-              { OR: [{ recipientUserId: null }, { recipientUserId: { isSet: false } }] },
-            ],
-          },
-        ],
-      },
+      where: { recipientUserId: session.id, read: false },
       data: { read: true },
     });
+
+    const visibleRows = await fetchVisibleNotificationRows(session);
+    const sharedUnread = visibleRows.filter(
+      (row) => row.recipientUserId !== session.id && !isNotificationReadForUser(row, session.id),
+    );
+
+    if (sharedUnread.length > 0) {
+      await Promise.all(
+        sharedUnread.map((row) =>
+          prisma.notification.update({
+            where: { id: row.id },
+            data: { readByUserIds: appendUniqueUserId(row.readByUserIds, session.id) },
+          }),
+        ),
+      );
+    }
+  },
+
+  async clearAllNotifications(
+    session: AuthenticatedSession,
+    mode: "all" | "read" = "all",
+  ): Promise<{ clearedCount: number }> {
+    const visibleRows = await fetchVisibleNotificationRows(session);
+    const targetRows =
+      mode === "read" ? visibleRows.filter((row) => isNotificationReadForUser(row, session.id)) : visibleRows;
+
+    if (targetRows.length === 0) {
+      return { clearedCount: 0 };
+    }
+
+    const ownedIds: string[] = [];
+    const sharedRows: typeof targetRows = [];
+
+    for (const row of targetRows) {
+      if (row.recipientUserId === session.id) {
+        ownedIds.push(row.id);
+      } else {
+        sharedRows.push(row);
+      }
+    }
+
+    const ops: Promise<unknown>[] = [];
+    if (ownedIds.length > 0) {
+      ops.push(prisma.notification.deleteMany({ where: { id: { in: ownedIds } } }));
+    }
+
+    for (const row of sharedRows) {
+      const nextDismissed = appendUniqueUserId(row.dismissedByUserIds, session.id);
+      if (nextDismissed.length !== (row.dismissedByUserIds ?? []).length) {
+        ops.push(
+          prisma.notification.update({
+            where: { id: row.id },
+            data: { dismissedByUserIds: nextDismissed },
+          }),
+        );
+      }
+    }
+
+    await Promise.all(ops);
+    return { clearedCount: targetRows.length };
   },
 };
+
+function appendUniqueUserId(list: string[] | undefined | null, userId: string): string[] {
+  const current = Array.isArray(list) ? list : [];
+  return current.includes(userId) ? current : [...current, userId];
+}
+
+function isNotificationReadForUser(row: { read: boolean; readByUserIds?: string[] | null }, userId: string): boolean {
+  return Boolean(row.read) || (Array.isArray(row.readByUserIds) && row.readByUserIds.includes(userId));
+}
+
+async function fetchVisibleNotificationRows(session: AuthenticatedSession) {
+  const where =
+    session.role === "SUPER_ADMIN"
+      ? {}
+      : {
+          OR: [
+            { recipientUserId: session.id },
+            {
+              AND: [
+                { recipientRole: session.role },
+                { OR: [{ recipientUserId: null }, { recipientUserId: { isSet: false } }] },
+              ],
+            },
+          ],
+        };
+
+  const rows = await prisma.notification.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: 150,
+  });
+
+  return rows.filter((row) => !Array.isArray(row.dismissedByUserIds) || !row.dismissedByUserIds.includes(session.id));
+}

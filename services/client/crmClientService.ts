@@ -84,12 +84,16 @@ export const crmClientService = {
       conversionRate,
       pipelineHealthScore,
       pipelineValueInr,
-      stageDistribution: stages.map((stage) => ({
-        stageId: stage.id,
-        stageName: stage.name,
-        count: leads.filter((l) => l.stageId === stage.id).length,
-        tone: stage.colorTone,
-      })),
+      stageDistribution: stages.map((stage) => {
+        const stageLeads = leads.filter((l) => l.stageId === stage.id);
+        return {
+          stageId: stage.id,
+          stageName: stage.name,
+          count: stageLeads.length,
+          tone: stage.colorTone,
+          valueInr: stageLeads.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0),
+        };
+      }),
       executiveStats: execs.map((exec) => ({
         executiveId: exec.id,
         executiveName: exec.name,

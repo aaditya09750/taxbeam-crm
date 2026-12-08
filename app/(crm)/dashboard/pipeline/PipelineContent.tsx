@@ -71,8 +71,7 @@ export function PipelineContent() {
   const INITIAL_COLUMN_CARDS = 6;
   const expandColumn = (key: string) =>
     setColumnLimits((prev) => ({ ...prev, [key]: (prev[key] ?? INITIAL_COLUMN_CARDS) + INITIAL_COLUMN_CARDS }));
-  const collapseColumn = (key: string) =>
-    setColumnLimits((prev) => ({ ...prev, [key]: INITIAL_COLUMN_CARDS }));
+  const collapseColumn = (key: string) => setColumnLimits((prev) => ({ ...prev, [key]: INITIAL_COLUMN_CARDS }));
 
   const debouncedQuery = useDebounce(search, 250);
 

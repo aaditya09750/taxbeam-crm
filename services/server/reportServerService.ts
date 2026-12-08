@@ -187,12 +187,16 @@ export const reportServerService = {
       conversionRate,
       pipelineHealthScore,
       pipelineValueInr,
-      stageDistribution: stages.map((st) => ({
-        stageId: st.id,
-        stageName: st.name,
-        count: leads.filter((l) => l.stageId === st.id).length,
-        tone: st.colorTone,
-      })),
+      stageDistribution: stages.map((st) => {
+        const stageLeads = leads.filter((l) => l.stageId === st.id);
+        return {
+          stageId: st.id,
+          stageName: st.name,
+          count: stageLeads.length,
+          tone: st.colorTone,
+          valueInr: stageLeads.reduce((sum, l) => sum + (l.estimatedValueInr ?? 0), 0),
+        };
+      }),
       executiveStats,
       weeklyCallTrend,
       callTrendsByPeriod: callTrendsByProvider.ALL,
