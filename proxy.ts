@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/server/session";
 
-/**
- * Stage-1 Next.js 16 Edge Proxy pass-through preserving clean static/API handling.
- * In Stage 2 (NextAuth + PostgreSQL), enforce token role validation for SUPER_ADMIN, SALES_EXECUTIVE, and CUSTOMER here.
- */
-export function proxy(request: NextRequest) {
+const IS_API_MODE = process.env.NEXT_PUBLIC_DATA_MODE === "api";
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
@@ -16,6 +15,39 @@ export function proxy(request: NextRequest) {
     pathname === "/sw.js"
   ) {
     return NextResponse.next();
+  }
+
+  if (!IS_API_MODE) {
+    return NextResponse.next();
+  }
+
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(token);
+  const isAuthPage = pathname === "/login" || pathname === "/forgot-password";
+  const isCrmRoute = pathname.startsWith("/dashboard");
+  const isPortalRoute = pathname.startsWith("/portal");
+
+  if (!session && (isCrmRoute || isPortalRoute)) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (session && isAuthPage) {
+    return NextResponse.redirect(
+      new URL(session.role === "CUSTOMER" ? "/portal" : "/dashboard", request.url),
+    );
+  }
+
+  if (session?.role === "CUSTOMER" && isCrmRoute) {
+    return NextResponse.redirect(new URL("/portal", request.url));
+  }
+
+  if (
+    session?.role === "SALES_EXECUTIVE" &&
+    (pathname.startsWith("/dashboard/settings") || pathname.startsWith("/dashboard/users"))
+  ) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();

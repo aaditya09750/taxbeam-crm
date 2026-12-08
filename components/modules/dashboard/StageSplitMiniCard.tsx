@@ -16,9 +16,11 @@ export function StageSplitMiniCard({ items, totalLeads }: StageSplitMiniCardProp
   const uid = useId().replace(/:/g, "");
   const safeTotal = Math.max(1, totalLeads);
 
-  const positiveCount = items.filter((s) => s.stageId !== "stg-lead-lost").reduce((sum, s) => sum + s.count, 0);
+  const positiveCount = items
+    .filter((s) => !/lost/i.test(s.stageName) && s.tone !== "danger")
+    .reduce((sum, s) => sum + s.count, 0);
   const wonOrProposalCount = items
-    .filter((s) => ["stg-lead-qualified", "stg-lead-proposal", "stg-lead-converted"].includes(s.stageId))
+    .filter((s) => /qualified|proposal|converted|won/i.test(s.stageName) || ["forest", "warning", "positive"].includes(s.tone))
     .reduce((sum, s) => sum + s.count, 0);
 
   const activePct = Math.round((wonOrProposalCount / safeTotal) * 100);

@@ -43,7 +43,7 @@ export function CallNotesModal() {
       entityId: activeCall.entityId,
       entityName: activeCall.entityName,
       phoneNumber: activeCall.phoneNumber,
-      executiveId: user?.id ?? "usr-exec-1",
+      executiveId: user?.id ?? "",
       executiveName: user?.name ?? "Sales Executive",
       status: "COMPLETED",
       outcome: values.outcome,
@@ -60,7 +60,7 @@ export function CallNotesModal() {
         phoneNumber: activeCall.phoneNumber,
         scheduledAt: new Date(values.callbackAt).toISOString(),
         remarks: values.notes,
-        assignedToId: user?.id ?? "usr-exec-1",
+        assignedToId: user?.id ?? "",
         assignedToName: user?.name ?? "Sales Executive",
         channelHint: "CALL",
       });

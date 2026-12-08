@@ -1,13 +1,42 @@
 import { MOCK_ACTIVITIES, MOCK_FOLLOW_UPS, MOCK_TASKS } from "@/data";
-import { TB_STORAGE_KEYS, readStorageJson, writeStorageJson } from "@/lib";
+import { TB_STORAGE_KEYS, apiRequest, isApiDataMode, readStorageJson, writeStorageJson } from "@/lib";
 import type { ActivityEntry, FollowUpItem, TaskItem, TaskStatus } from "@/types";
 
 export const taskFollowUpService = {
   async listTasks(): Promise<TaskItem[]> {
+    if (isApiDataMode) {
+      return apiRequest<TaskItem[]>("/api/tasks");
+    }
     return readStorageJson<TaskItem[]>(TB_STORAGE_KEYS.TASKS, MOCK_TASKS);
   },
 
+  async createTask(task: Omit<TaskItem, "id" | "createdAt" | "completedAt" | "status">): Promise<TaskItem> {
+    if (isApiDataMode) {
+      return apiRequest<TaskItem>("/api/tasks", {
+        method: "POST",
+        body: JSON.stringify(task),
+      });
+    }
+    const tasks = await this.listTasks();
+    const created: TaskItem = {
+      ...task,
+      id: `task-${Date.now()}`,
+      status: "PENDING",
+      completedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    writeStorageJson(TB_STORAGE_KEYS.TASKS, [created, ...tasks]);
+    return created;
+  },
+
   async updateTaskStatus(taskId: string, status: TaskStatus): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/tasks/${taskId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      return;
+    }
     const tasks = await this.listTasks();
     const now = new Date().toISOString();
     writeStorageJson(
@@ -25,6 +54,10 @@ export const taskFollowUpService = {
   },
 
   async deleteTask(taskId: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/tasks/${taskId}`, { method: "DELETE" });
+      return;
+    }
     const tasks = await this.listTasks();
     writeStorageJson(
       TB_STORAGE_KEYS.TASKS,
@@ -33,7 +66,29 @@ export const taskFollowUpService = {
   },
 
   async listFollowUps(): Promise<FollowUpItem[]> {
+    if (isApiDataMode) {
+      return apiRequest<FollowUpItem[]>("/api/follow-ups");
+    }
     return readStorageJson<FollowUpItem[]>(TB_STORAGE_KEYS.FOLLOW_UPS, MOCK_FOLLOW_UPS);
+  },
+
+  async createFollowUp(fup: Omit<FollowUpItem, "id" | "createdAt" | "completedAt" | "status">): Promise<FollowUpItem> {
+    if (isApiDataMode) {
+      return apiRequest<FollowUpItem>("/api/follow-ups", {
+        method: "POST",
+        body: JSON.stringify(fup),
+      });
+    }
+    const items = await this.listFollowUps();
+    const created: FollowUpItem = {
+      ...fup,
+      id: `fup-${Date.now()}`,
+      status: "UPCOMING",
+      completedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    writeStorageJson(TB_STORAGE_KEYS.FOLLOW_UPS, [created, ...items]);
+    return created;
   },
 
   async completeFollowUp(
@@ -41,6 +96,13 @@ export const taskFollowUpService = {
     input: { outcomeNote: string; nextScheduledAt?: string; nextRemarks?: string },
     actorName = "Sales Executive",
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/follow-ups/${followUpId}/complete`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+      return;
+    }
     const items = await this.listFollowUps();
     const target = items.find((item) => item.id === followUpId);
     if (!target) return;
@@ -95,6 +157,13 @@ export const taskFollowUpService = {
   },
 
   async rescheduleFollowUp(followUpId: string, nextScheduledAt: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/follow-ups/${followUpId}/reschedule`, {
+        method: "PATCH",
+        body: JSON.stringify({ nextScheduledAt }),
+      });
+      return;
+    }
     const items = await this.listFollowUps();
     writeStorageJson(
       TB_STORAGE_KEYS.FOLLOW_UPS,

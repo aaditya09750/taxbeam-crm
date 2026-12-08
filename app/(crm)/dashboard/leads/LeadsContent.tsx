@@ -72,6 +72,19 @@ export function LeadsContent() {
     [leadStages],
   );
 
+  const newLeadStageId = useMemo(
+    () => leadStages.find((s) => s.isDefault || s.slug === "new-lead")?.id ?? leadStages[0]?.id ?? "",
+    [leadStages],
+  );
+  const qualifiedStageId = useMemo(
+    () => leadStages.find((s) => s.slug === "qualified" || /qualified/i.test(s.name))?.id ?? "",
+    [leadStages],
+  );
+  const proposalStageId = useMemo(
+    () => leadStages.find((s) => s.slug === "proposal-sent" || /proposal/i.test(s.name))?.id ?? "",
+    [leadStages],
+  );
+
   const filteredLeads = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
     return leads.filter((lead) => {
@@ -402,25 +415,25 @@ export function LeadsContent() {
         <div className="cursor-pointer" onClick={() => setQuickFilter("all")}>
           <KpiCard label="Total Leads" value={leads.length} icon="users" accent="lime" active={quickFilter === "all"} />
         </div>
-        <div className="cursor-pointer" onClick={() => setStageFilter("stg-lead-new")}>
+        <div className="cursor-pointer" onClick={() => newLeadStageId && setStageFilter(newLeadStageId)}>
           <KpiCard
             label="New Leads"
-            value={leads.filter((l) => l.stageId === "stg-lead-new").length}
+            value={newLeadStageId ? leads.filter((l) => l.stageId === newLeadStageId).length : 0}
             icon="user-plus"
           />
         </div>
-        <div className="cursor-pointer" onClick={() => setStageFilter("stg-lead-qualified")}>
+        <div className="cursor-pointer" onClick={() => qualifiedStageId && setStageFilter(qualifiedStageId)}>
           <KpiCard
             label="Qualified"
-            value={leads.filter((l) => l.stageId === "stg-lead-qualified").length}
+            value={qualifiedStageId ? leads.filter((l) => l.stageId === qualifiedStageId).length : 0}
             icon="check-circle"
             accent="positive"
           />
         </div>
-        <div className="cursor-pointer" onClick={() => setStageFilter("stg-lead-proposal")}>
+        <div className="cursor-pointer" onClick={() => proposalStageId && setStageFilter(proposalStageId)}>
           <KpiCard
             label="Proposal Sent"
-            value={leads.filter((l) => l.stageId === "stg-lead-proposal").length}
+            value={proposalStageId ? leads.filter((l) => l.stageId === proposalStageId).length : 0}
             icon="file-text"
             accent="warning"
           />

@@ -1,18 +1,46 @@
+import { MOCK_ACTIVITIES, MOCK_CALL_LOGS, MOCK_LEADS, MOCK_MANAGED_USERS } from "@/data";
 import {
-  MOCK_ACTIVITIES,
-  MOCK_CALL_LOGS,
-  MOCK_LEADS,
-  MOCK_MANAGED_USERS,
-} from "@/data";
-import { TB_STORAGE_KEYS, calculateLeadScore, readStorageJson, writeStorageJson } from "@/lib";
+  TB_STORAGE_KEYS,
+  apiRequest,
+  calculateLeadScore,
+  isApiDataMode,
+  readStorageJson,
+  writeStorageJson,
+} from "@/lib";
 import type { ActivityEntry, CallLog, CallOutcome, Lead, ManagedUser } from "@/types";
 
 export const callService = {
   async list(): Promise<CallLog[]> {
+    if (isApiDataMode) {
+      return apiRequest<CallLog[]>("/api/calls");
+    }
     return readStorageJson<CallLog[]>(TB_STORAGE_KEYS.CALL_LOGS, MOCK_CALL_LOGS);
   },
 
+  async create(entry: Omit<CallLog, "id" | "startedAt">): Promise<CallLog> {
+    if (isApiDataMode) {
+      return apiRequest<CallLog>("/api/calls", {
+        method: "POST",
+        body: JSON.stringify(entry),
+      });
+    }
+    const all = await this.list();
+    const created: CallLog = {
+      ...entry,
+      id: `call-${Date.now()}`,
+      startedAt: new Date().toISOString(),
+    };
+    writeStorageJson(TB_STORAGE_KEYS.CALL_LOGS, [created, ...all]);
+    return created;
+  },
+
   async updateNotes(callId: string, patch: { outcome: CallOutcome; notes: string }): Promise<CallLog | null> {
+    if (isApiDataMode) {
+      return apiRequest<CallLog>(`/api/calls/${callId}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+    }
     const all = await this.list();
     let updated: CallLog | null = null;
     writeStorageJson(
@@ -31,6 +59,12 @@ export const callService = {
     input: { fullName: string; businessName: string; email: string; serviceCategory: string; assignedToId: string | null },
     actorName = "Super Admin",
   ): Promise<Lead> {
+    if (isApiDataMode) {
+      return apiRequest<Lead>(`/api/calls/${callId}/convert-orphan`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const calls = await this.list();
     const call = calls.find((c) => c.id === callId);
     if (!call) throw new Error("Call record not found");

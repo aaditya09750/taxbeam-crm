@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { APP_ROUTES } from "@/constants";
 import { toast } from "@/lib";
@@ -9,6 +10,7 @@ import type { LoginPayload, UserRole } from "@/types";
 
 export function useAuth() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, hydrated, setUser } = useSessionStore();
 
   const routeByRole = (role: UserRole) => {
@@ -18,6 +20,7 @@ export function useAuth() {
   const login = async (payload: LoginPayload) => {
     const loggedInUser = await authService.login(payload);
     setUser(loggedInUser);
+    queryClient.clear();
     toast.success(`Signed in as ${loggedInUser.name}`);
     routeByRole(loggedInUser.role);
   };
@@ -25,13 +28,15 @@ export function useAuth() {
   const quickSwitchRole = async (role: UserRole) => {
     const nextUser = await authService.switchDemoRole(role);
     setUser(nextUser);
+    queryClient.clear();
     toast.info(`Switched preview to ${nextUser.name}`);
     routeByRole(nextUser.role);
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await authService.logout();
     setUser(null);
+    queryClient.clear();
     router.push(APP_ROUTES.LOGIN);
   };
 

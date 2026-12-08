@@ -1,0 +1,330 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  email         String    @unique
+  phone         String
+  passwordHash  String
+  role          String
+  active        Boolean   @default(true)
+  permissions   String[]
+  revokedReason String?
+  revokedAt     DateTime?
+  revokedByName String?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([role, active])
+}
+
+model ServiceCategory {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  code        String       @unique
+  name        String
+  description String?
+  order       Int          @default(1)
+  active      Boolean      @default(true)
+  services    TaxService[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([active, order])
+}
+
+model TaxService {
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  categoryId    String          @db.ObjectId
+  category      ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  code          String          @unique
+  name          String
+  defaultFeeInr Int             @default(0)
+  order         Int             @default(1)
+  active        Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([categoryId, active, order])
+}
+
+model LeadSource {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  code      String   @unique
+  name      String
+  colorHex  String   @default("#1B3B2B")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LeadSubSource {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  sourceCode String
+  code       String   @unique
+  name       String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([sourceCode, active])
+}
+
+model PipelineStage {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  scope          String
+  name           String
+  slug           String
+  order          Int
+  colorTone      String   @default("lime")
+  isDefault      Boolean  @default(false)
+  isTerminalWon  Boolean  @default(false)
+  isTerminalLost Boolean  @default(false)
+  notifyOnEntry  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([scope, slug])
+  @@index([scope, order])
+}
+
+model Lead {
+  id                     String    @id @default(auto()) @map("_id") @db.ObjectId
+  leadCode               String    @unique
+  fullName               String
+  businessName           String
+  email                  String
+  phone                  String
+  categoryId             String?
+  serviceId              String?
+  serviceCategory        String
+  source                 String
+  subSource              String?
+  priority               String    @default("HIGH")
+  temperature            String    @default("WARM")
+  leadScore              Int       @default(55)
+  tags                   String[]
+  city                   String?
+  state                  String?
+  gstOrPanRef            String?
+  expectedOnboardingDate DateTime?
+  stageId                String    @db.ObjectId
+  assignedToId           String?   @db.ObjectId
+  assignedToName         String?
+  estimatedValueInr      Int       @default(0)
+  notesSummary           String    @default("")
+  lastCallAt             DateTime?
+  nextFollowUpAt         DateTime?
+  convertedCustomerId    String?   @db.ObjectId
+  mergedIntoLeadId       String?   @db.ObjectId
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([stageId])
+  @@index([assignedToId])
+  @@index([source])
+  @@index([temperature])
+  @@index([email])
+  @@index([phone])
+  @@index([createdAt])
+}
+
+model Customer {
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerCode         String   @unique
+  fullName             String
+  businessName         String
+  email                String
+  phone                String
+  gstOrPanRef          String?
+  serviceCategory      String
+  customerStageId      String   @db.ObjectId
+  assignedToId         String?  @db.ObjectId
+  assignedToName       String?
+  sourceLeadId         String?  @db.ObjectId
+  userId               String?  @db.ObjectId
+  portalEnabled        Boolean  @default(true)
+  internalNotesSummary String   @default("")
+  convertedAt          DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([userId])
+  @@index([customerStageId])
+  @@index([assignedToId])
+}
+
+model PortalUpdate {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerId    String   @db.ObjectId
+  title         String
+  message       String
+  stageLabel    String
+  createdByName String
+  createdAt     DateTime @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+model CallLog {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  provider        String
+  entityType      String
+  entityId        String?  @db.ObjectId
+  entityName      String
+  phoneNumber     String
+  executiveId     String   @db.ObjectId
+  executiveName   String
+  status          String
+  outcome         String
+  durationSeconds Int      @default(0)
+  notes           String   @default("")
+  recordingUrl    String?
+  isOrphan        Boolean  @default(false)
+  startedAt       DateTime @default(now())
+
+  @@index([entityId])
+  @@index([executiveId])
+  @@index([isOrphan, status])
+  @@index([startedAt])
+}
+
+model Task {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  title          String
+  description    String    @default("")
+  priority       String    @default("MEDIUM")
+  status         String    @default("PENDING")
+  dueDate        DateTime
+  entityType     String?
+  entityId       String?   @db.ObjectId
+  entityName     String?
+  assignedToId   String    @db.ObjectId
+  assignedToName String
+  createdByName  String
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([assignedToId, status])
+  @@index([dueDate])
+  @@index([entityId])
+}
+
+model FollowUp {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  entityType     String
+  entityId       String    @db.ObjectId
+  entityName     String
+  phoneNumber    String
+  scheduledAt    DateTime
+  status         String    @default("UPCOMING")
+  remarks        String
+  outcomeNote    String?
+  assignedToId   String    @db.ObjectId
+  assignedToName String
+  channelHint    String    @default("CALL")
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([assignedToId, status])
+  @@index([scheduledAt])
+  @@index([entityId])
+}
+
+model ActivityEntry {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  entityType  String
+  entityId    String   @db.ObjectId
+  kind        String
+  title       String
+  description String
+  actorName   String
+  metaJson    String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+}
+
+model StageChangeLog {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  entityType    String
+  entityId      String   @db.ObjectId
+  fromStageName String
+  toStageName   String
+  changedByName String
+  remark        String?
+  changedAt     DateTime @default(now())
+
+  @@index([entityId, changedAt])
+}
+
+model LeadAttachment {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  leadId         String   @db.ObjectId
+  name           String
+  category       String
+  sizeLabel      String
+  fileUrl        String?
+  uploadedByName String
+  uploadedAt     DateTime @default(now())
+
+  @@index([leadId])
+}
+
+model SavedLeadView {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String?  @db.ObjectId
+  name              String
+  quickFilter       String
+  stageFilter       String
+  sourceFilter      String
+  temperatureFilter String
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Notification {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  recipientRole   String
+  recipientUserId String?  @db.ObjectId
+  category        String
+  title           String
+  message         String
+  read            Boolean  @default(false)
+  entityType      String?
+  entityId        String?
+  createdAt       DateTime @default(now())
+
+  @@index([recipientUserId, read, createdAt])
+  @@index([recipientRole, read])
+}
+
+model CallingConnection {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  provider         String    @unique
+  label            String
+  connected        Boolean   @default(false)
+  accountEmail     String?
+  extensionNumber  String?
+  syncedCallsCount Int       @default(0)
+  lastSyncedAt     DateTime?
+  updatedAt        DateTime  @updatedAt
+}
+
+model BrandSettings {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  key              String   @unique
+  companyName      String
+  portalSubtitle   String
+  customDomain     String
+  logoUrl          String
+  primaryAccentHex String
+  pwaEnabled       Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}

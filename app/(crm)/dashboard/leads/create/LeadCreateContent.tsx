@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,9 +25,10 @@ export function LeadCreateContent() {
   const { data: sources = [] } = useLeadSourcesQuery();
   const { createLead } = useLeadMutations();
 
-  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "stg-lead-new";
+  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "";
   const defaultService = services.find((s) => s.active) ?? services[0];
   const defaultSourceCode = sources.find((s) => s.active)?.code ?? "WEBSITE";
+  const firstActiveExecId = users.find((u) => u.active && u.role !== "CUSTOMER")?.id ?? "";
 
   const execOptions = [
     { value: "", label: "Unassigned (Orphan Queue)" },
@@ -55,7 +57,7 @@ export function LeadCreateContent() {
       priority: "HIGH",
       temperature: "HOT",
       stageId: defaultStageId,
-      assignedToId: "usr-exec-1",
+      assignedToId: firstActiveExecId,
       estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
       city: "",
       state: "",
@@ -65,6 +67,21 @@ export function LeadCreateContent() {
       notesSummary: "",
     },
   });
+
+  useEffect(() => {
+    if (!watch("stageId") && defaultStageId) {
+      setValue("stageId", defaultStageId);
+    }
+    if (!watch("assignedToId") && firstActiveExecId) {
+      setValue("assignedToId", firstActiveExecId);
+    }
+    if (!watch("serviceId") && defaultService) {
+      setValue("categoryId", defaultService.categoryId);
+      setValue("serviceId", defaultService.id);
+      setValue("serviceCategory", defaultService.name);
+      setValue("estimatedValueInr", defaultService.defaultFeeInr);
+    }
+  }, [defaultStageId, firstActiveExecId, defaultService, setValue, watch]);
 
   const onSubmit = async (values: LeadFormValues) => {
     await createLead.mutateAsync(values);

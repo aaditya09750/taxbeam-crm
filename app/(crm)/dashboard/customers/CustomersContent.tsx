@@ -36,18 +36,23 @@ export function CustomersContent() {
     [stages],
   );
 
+  const completedStageId = useMemo(
+    () => stages.find((s) => s.scope === "CUSTOMER" && (s.isTerminalWon || s.slug === "completed"))?.id ?? "",
+    [stages],
+  );
+
   const filtered = useMemo(() => {
     const q = debounced.toLowerCase().trim();
     return customers.filter((c) => {
       if (statusFilter === "active" && !c.portalEnabled) return false;
       if (statusFilter === "paused" && c.portalEnabled) return false;
-      if (statusFilter === "completed" && c.customerStageId !== "stg-cust-completed") return false;
+      if (statusFilter === "completed" && completedStageId && c.customerStageId !== completedStageId) return false;
       if (!q) return true;
       return `${c.fullName} ${c.businessName} ${c.customerCode} ${c.email} ${c.phone} ${c.serviceCategory}`
         .toLowerCase()
         .includes(q);
     });
-  }, [customers, debounced, statusFilter]);
+  }, [customers, debounced, statusFilter, completedStageId]);
 
   const activeCustomer = useMemo(
     () => (selectedCustomer ? customers.find((c) => c.id === selectedCustomer.id) ?? selectedCustomer : null),
@@ -139,7 +144,7 @@ export function CustomersContent() {
         />
         <KpiCard
           label="Completed Filings"
-          value={customers.filter((c) => c.customerStageId === "stg-cust-completed").length}
+          value={completedStageId ? customers.filter((c) => c.customerStageId === completedStageId).length : 0}
           icon="user-check"
           accent="neutral"
         />

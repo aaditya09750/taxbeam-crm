@@ -1,9 +1,6 @@
 import { MOCK_SERVICE_CATEGORIES, MOCK_TAX_SERVICES } from "@/data";
-import { TB_STORAGE_KEYS, readStorageJson, writeStorageJson } from "@/lib";
-import type {
-  ServiceCategoryFormValues,
-  TaxServiceFormValues,
-} from "@/lib/validations";
+import { TB_STORAGE_KEYS, apiRequest, isApiDataMode, readStorageJson, writeStorageJson } from "@/lib";
+import type { ServiceCategoryFormValues, TaxServiceFormValues } from "@/lib/validations";
 import type { ServiceCategoryConfig, TaxServiceConfig } from "@/types";
 
 function normalizeCode(raw: string): string {
@@ -12,6 +9,9 @@ function normalizeCode(raw: string): string {
 
 export const catalogService = {
   async listCategories(): Promise<ServiceCategoryConfig[]> {
+    if (isApiDataMode) {
+      return apiRequest<ServiceCategoryConfig[]>("/api/catalog/categories");
+    }
     const list = readStorageJson<ServiceCategoryConfig[]>(
       TB_STORAGE_KEYS.SERVICE_CATEGORIES,
       MOCK_SERVICE_CATEGORIES,
@@ -20,6 +20,12 @@ export const catalogService = {
   },
 
   async createCategory(input: ServiceCategoryFormValues): Promise<ServiceCategoryConfig> {
+    if (isApiDataMode) {
+      return apiRequest<ServiceCategoryConfig>("/api/catalog/categories", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const existing = await this.listCategories();
     const created: ServiceCategoryConfig = {
       id: `cat-${Date.now()}`,
@@ -37,6 +43,13 @@ export const catalogService = {
     id: string,
     patch: Partial<Pick<ServiceCategoryConfig, "name" | "code" | "description" | "active">>,
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/categories/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
     const existing = await this.listCategories();
     writeStorageJson(
       TB_STORAGE_KEYS.SERVICE_CATEGORIES,
@@ -53,6 +66,13 @@ export const catalogService = {
   },
 
   async toggleCategory(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/categories/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ toggle: true }),
+      });
+      return;
+    }
     const existing = await this.listCategories();
     writeStorageJson(
       TB_STORAGE_KEYS.SERVICE_CATEGORIES,
@@ -61,6 +81,13 @@ export const catalogService = {
   },
 
   async reorderCategory(id: string, direction: "up" | "down"): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/catalog/categories/reorder", {
+        method: "POST",
+        body: JSON.stringify({ id, direction }),
+      });
+      return;
+    }
     const sorted = await this.listCategories();
     const idx = sorted.findIndex((c) => c.id === id);
     const swapIdx = direction === "up" ? idx - 1 : idx + 1;
@@ -77,6 +104,10 @@ export const catalogService = {
   },
 
   async deleteCategory(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/categories/${id}`, { method: "DELETE" });
+      return;
+    }
     const existing = await this.listCategories();
     writeStorageJson(
       TB_STORAGE_KEYS.SERVICE_CATEGORIES,
@@ -90,14 +121,20 @@ export const catalogService = {
   },
 
   async listServices(): Promise<TaxServiceConfig[]> {
-    const list = readStorageJson<TaxServiceConfig[]>(
-      TB_STORAGE_KEYS.TAX_SERVICES,
-      MOCK_TAX_SERVICES,
-    );
+    if (isApiDataMode) {
+      return apiRequest<TaxServiceConfig[]>("/api/catalog/services");
+    }
+    const list = readStorageJson<TaxServiceConfig[]>(TB_STORAGE_KEYS.TAX_SERVICES, MOCK_TAX_SERVICES);
     return [...list].sort((a, b) => a.order - b.order);
   },
 
   async createService(input: TaxServiceFormValues): Promise<TaxServiceConfig> {
+    if (isApiDataMode) {
+      return apiRequest<TaxServiceConfig>("/api/catalog/services", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const existing = await this.listServices();
     const categoryCount = existing.filter((s) => s.categoryId === input.categoryId).length;
     const created: TaxServiceConfig = {
@@ -117,6 +154,13 @@ export const catalogService = {
     id: string,
     patch: Partial<Pick<TaxServiceConfig, "categoryId" | "name" | "code" | "defaultFeeInr" | "active">>,
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/services/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
     const existing = await this.listServices();
     writeStorageJson(
       TB_STORAGE_KEYS.TAX_SERVICES,
@@ -133,6 +177,13 @@ export const catalogService = {
   },
 
   async toggleService(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/services/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ toggle: true }),
+      });
+      return;
+    }
     const existing = await this.listServices();
     writeStorageJson(
       TB_STORAGE_KEYS.TAX_SERVICES,
@@ -141,6 +192,10 @@ export const catalogService = {
   },
 
   async deleteService(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/catalog/services/${id}`, { method: "DELETE" });
+      return;
+    }
     const existing = await this.listServices();
     writeStorageJson(
       TB_STORAGE_KEYS.TAX_SERVICES,

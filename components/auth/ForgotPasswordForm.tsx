@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { APP_ROUTES } from "@/constants";
 import { toast } from "@/lib";
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "@/lib/validations";
+import { authService } from "@/services";
 import { Button, FormField, Icon, Input } from "@/components/ui";
 
 export function ForgotPasswordForm() {
@@ -22,6 +23,7 @@ export function ForgotPasswordForm() {
   });
 
   const onSubmit = async (values: ForgotPasswordFormValues) => {
+    await authService.requestForgotPassword(values.email);
     setSubmittedEmail(values.email);
     toast.success(`Password reset instructions prepared for ${values.email}`);
   };

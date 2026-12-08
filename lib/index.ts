@@ -7,4 +7,5 @@ export * from "./csvImport";
 export * from "./toast";
 export * from "./export";
 export * from "./mockStorage";
+export * from "./apiClient";
 export * from "./validations";

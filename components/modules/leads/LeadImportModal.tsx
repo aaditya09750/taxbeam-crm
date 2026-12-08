@@ -34,7 +34,7 @@ export function LeadImportModal({ open, onClose }: { open: boolean; onClose: () 
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
 
-  const defaultStageId = stages.find((s) => s.scope === "LEAD" && s.isDefault)?.id ?? "stg-lead-new";
+  const defaultStageId = stages.find((s) => s.scope === "LEAD" && s.isDefault)?.id ?? stages.find((s) => s.scope === "LEAD")?.id ?? "";
 
   const parseAndProceed = (text: string) => {
     const parsed = parseCsvText(text);

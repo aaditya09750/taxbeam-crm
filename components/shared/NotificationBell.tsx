@@ -2,11 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
 import { APP_ROUTES } from "@/constants";
-import { useDismiss, useNotificationsQuery } from "@/hooks";
+import { useDismiss, useNotificationsQuery, useOperationsSuiteMutations } from "@/hooks";
 import { cn, formatIstDateTime } from "@/lib";
-import { crmClientService } from "@/services";
 import { useSessionStore } from "@/stores";
 import { Icon } from "@/components/ui";
 
@@ -15,7 +13,7 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
   const rootRef = useRef<HTMLDivElement>(null);
   const { user } = useSessionStore();
   const { data: notifications = [] } = useNotificationsQuery();
-  const queryClient = useQueryClient();
+  const { markAllNotificationsRead } = useOperationsSuiteMutations();
 
   useDismiss(rootRef, open, () => setOpen(false));
 
@@ -28,9 +26,7 @@ export function NotificationBell({ portalOnly = false }: { portalOnly?: boolean 
   const unreadCount = visible.filter((n) => !n.read).length;
 
   const markAllRead = () => {
-    const updated = notifications.map((n) => ({ ...n, read: true }));
-    crmClientService.saveNotifications(updated);
-    queryClient.invalidateQueries({ queryKey: ["taxbeam", "notifications"] });
+    markAllNotificationsRead.mutate();
   };
 
   return (

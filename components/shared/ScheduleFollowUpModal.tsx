@@ -42,7 +42,7 @@ export function ScheduleFollowUpModal({
       scheduledAt: "",
       channelHint: "CALL",
       remarks: "",
-      assignedToId: execOptions[0]?.value ?? "usr-exec-1",
+      assignedToId: execOptions[0]?.value ?? "",
     },
   });
 

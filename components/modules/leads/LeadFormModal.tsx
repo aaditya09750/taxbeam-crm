@@ -30,9 +30,10 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
   const { createLead } = useLeadMutations();
   const { updateLead } = useLeadSuiteMutations();
 
-  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "stg-lead-new";
+  const defaultStageId = stages.find((s) => s.scope === "LEAD")?.id ?? "";
   const defaultService = services.find((s) => s.active) ?? services[0];
   const defaultSourceCode = sources.find((s) => s.active)?.code ?? "WEBSITE";
+  const firstActiveExecId = users.find((u) => u.active && u.role !== "CUSTOMER")?.id ?? "";
 
   const execOptions = [
     { value: "", label: "Unassigned (Assign Later)" },
@@ -62,7 +63,7 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
       priority: "HIGH",
       temperature: "HOT",
       stageId: defaultStageId,
-      assignedToId: "usr-exec-1",
+      assignedToId: firstActiveExecId,
       estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
       city: "",
       state: "",
@@ -113,7 +114,7 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
         priority: "HIGH",
         temperature: "HOT",
         stageId: defaultStageId,
-        assignedToId: "usr-exec-1",
+        assignedToId: firstActiveExecId,
         estimatedValueInr: defaultService?.defaultFeeInr ?? 18000,
         city: "",
         state: "",
@@ -123,7 +124,19 @@ export function LeadFormModal({ open, onClose, editingLead = null }: LeadFormMod
         notesSummary: "",
       });
     }
-  }, [open, editingLead, reset, services, defaultService, defaultSourceCode, defaultStageId]);
+  }, [open, editingLead, reset]);
+
+  useEffect(() => {
+    if (!open || editingLead) return;
+    if (!watch("stageId") && defaultStageId) setValue("stageId", defaultStageId);
+    if (!watch("assignedToId") && firstActiveExecId) setValue("assignedToId", firstActiveExecId);
+    if (!watch("serviceId") && defaultService) {
+      setValue("categoryId", defaultService.categoryId);
+      setValue("serviceId", defaultService.id);
+      setValue("serviceCategory", defaultService.name);
+      setValue("estimatedValueInr", defaultService.defaultFeeInr);
+    }
+  }, [open, editingLead, defaultStageId, firstActiveExecId, defaultService, setValue, watch]);
 
   const onSubmit = async (values: LeadFormValues) => {
     if (editingLead) {

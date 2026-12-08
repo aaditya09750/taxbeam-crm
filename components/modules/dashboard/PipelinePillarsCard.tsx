@@ -18,7 +18,11 @@ export function PipelinePillarsCard({ items, overdueFollowUps, totalLeads }: Pip
   const selectedItem = items.find((s) => s.stageId === selectedStageId) ?? null;
 
   const progressedCount = items
-    .filter((s) => ["stg-lead-qualified", "stg-lead-proposal", "stg-lead-converted"].includes(s.stageId))
+    .filter((s) => /qualified|proposal|converted|won/i.test(s.stageName) || ["forest", "warning", "positive"].includes(s.tone))
+    .reduce((sum, s) => sum + s.count, 0);
+
+  const lostCount = items
+    .filter((s) => /lost/i.test(s.stageName) || s.tone === "danger")
     .reduce((sum, s) => sum + s.count, 0);
 
   const primaryPct = selectedItem
@@ -27,12 +31,7 @@ export function PipelinePillarsCard({ items, overdueFollowUps, totalLeads }: Pip
 
   const secondaryPct = selectedItem
     ? Math.max(0, 100 - primaryPct)
-    : Math.min(
-        100,
-        Math.round(
-          ((overdueFollowUps + (items.find((s) => s.stageId === "stg-lead-lost")?.count ?? 0)) / safeTotal) * 100,
-        ),
-      );
+    : Math.min(100, Math.round(((overdueFollowUps + lostCount) / safeTotal) * 100));
 
   const primaryHeight = Math.max(42, Math.min(176, Math.round((Math.max(12, primaryPct) / 100) * 176)));
   const secondaryHeight = Math.max(32, Math.min(130, Math.round((Math.max(8, secondaryPct) / 100) * 150)));

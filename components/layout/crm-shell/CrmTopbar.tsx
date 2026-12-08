@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { APP_ROUTES, ROLE_LABELS } from "@/constants";
 import { useAuth, useCallsQuery, useFollowUpsQuery, useTasksQuery } from "@/hooks";
+import { isApiDataMode } from "@/lib";
 import { useUiStore } from "@/stores";
 import { TaxBeamLogo } from "@/components/icons";
 import { NotificationBell } from "@/components/shared";
@@ -105,20 +106,22 @@ export function CrmTopbar() {
           </Link>
         </div>
 
-        <div className="hidden xl:flex items-center gap-1 rounded-full border border-line bg-surface-muted p-1">
-          {(["SUPER_ADMIN", "SALES_EXECUTIVE", "CUSTOMER"] as const).map((role) => (
-            <button
-              key={role}
-              type="button"
-              onClick={() => quickSwitchRole(role)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                user?.role === role ? "bg-lime text-ink" : "text-muted hover:text-ink"
-              }`}
-            >
-              {role === "SUPER_ADMIN" ? "Admin" : role === "SALES_EXECUTIVE" ? "Exec" : "Portal"}
-            </button>
-          ))}
-        </div>
+        {!isApiDataMode && (
+          <div className="hidden xl:flex items-center gap-1 rounded-full border border-line bg-surface-muted p-1">
+            {(["SUPER_ADMIN", "SALES_EXECUTIVE", "CUSTOMER"] as const).map((role) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => quickSwitchRole(role)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  user?.role === role ? "bg-lime text-ink" : "text-muted hover:text-ink"
+                }`}
+              >
+                {role === "SUPER_ADMIN" ? "Admin" : role === "SALES_EXECUTIVE" ? "Exec" : "Portal"}
+              </button>
+            ))}
+          </div>
+        )}
 
         <Link href={APP_ROUTES.LEADS_CREATE} className="sm:hidden">
           <Button size="sm" variant="lime">

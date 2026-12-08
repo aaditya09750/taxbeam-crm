@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useLeadSuiteMutations, useStagesQuery } from "@/hooks";
@@ -24,6 +24,8 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
   const {
     control,
     register,
+    watch,
+    setValue,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -31,11 +33,17 @@ export function ConvertLeadModal({ lead, onClose }: ConvertLeadModalProps) {
     resolver: zodResolver(convertLeadSchema),
     defaultValues: {
       gstOrPanRef: lead?.gstOrPanRef ?? "",
-      customerStageId: customerStages[0]?.id ?? "stg-cust-onboarding",
+      customerStageId: customerStages[0]?.id ?? "",
       portalEnabled: true,
       temporaryPassword: "",
     },
   });
+
+  useEffect(() => {
+    if (!watch("customerStageId") && customerStages[0]?.id) {
+      setValue("customerStageId", customerStages[0].id);
+    }
+  }, [customerStages, setValue, watch]);
 
   if (!lead) return null;
 

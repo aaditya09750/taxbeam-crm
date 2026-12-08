@@ -1,19 +1,29 @@
 import { DEFAULT_PIPELINE_STAGES } from "@/constants";
 import { MOCK_CUSTOMERS, MOCK_NOTIFICATIONS, MOCK_PORTAL_OVERVIEW } from "@/data";
-import { TB_STORAGE_KEYS, readStorageJson, writeStorageJson } from "@/lib";
+import { TB_STORAGE_KEYS, apiRequest, isApiDataMode, readStorageJson, writeStorageJson } from "@/lib";
 import type { AppNotification, Customer, CustomerPortalOverview, PipelineStage } from "@/types";
 
 export const customerService = {
   async list(): Promise<Customer[]> {
+    if (isApiDataMode) {
+      return apiRequest<Customer[]>("/api/customers");
+    }
     return readStorageJson<Customer[]>(TB_STORAGE_KEYS.CUSTOMERS, MOCK_CUSTOMERS);
   },
 
   async getById(id: string): Promise<Customer | null> {
+    if (isApiDataMode) {
+      const detail = await apiRequest<{ customer: Customer }>(`/api/customers/${id}`);
+      return detail.customer;
+    }
     const all = await this.list();
     return all.find((c) => c.id === id) ?? null;
   },
 
   async togglePortal(customerId: string): Promise<Customer | null> {
+    if (isApiDataMode) {
+      return apiRequest<Customer>(`/api/customers/${customerId}/portal`, { method: "PATCH" });
+    }
     const all = await this.list();
     const now = new Date().toISOString();
     let updated: Customer | null = null;
@@ -27,6 +37,12 @@ export const customerService = {
   },
 
   async updateStage(customerId: string, customerStageId: string, officialMessage?: string): Promise<Customer | null> {
+    if (isApiDataMode) {
+      return apiRequest<Customer>(`/api/customers/${customerId}/stage`, {
+        method: "PATCH",
+        body: JSON.stringify({ customerStageId, officialMessage }),
+      });
+    }
     const all = await this.list();
     const stages = readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES)
       .filter((s) => s.scope === "CUSTOMER")
@@ -102,10 +118,19 @@ export const customerService = {
   },
 
   async getPortalOverview(): Promise<CustomerPortalOverview> {
+    if (isApiDataMode) {
+      return apiRequest<CustomerPortalOverview>("/api/portal/overview");
+    }
     return readStorageJson<CustomerPortalOverview>(TB_STORAGE_KEYS.PORTAL_OVERVIEW, MOCK_PORTAL_OVERVIEW);
   },
 
   async updatePortalProfile(patch: { fullName: string; phone: string }): Promise<CustomerPortalOverview> {
+    if (isApiDataMode) {
+      return apiRequest<CustomerPortalOverview>("/api/portal/overview", {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+    }
     const portal = await this.getPortalOverview();
     const updated = { ...portal, fullName: patch.fullName, phone: patch.phone };
     writeStorageJson(TB_STORAGE_KEYS.PORTAL_OVERVIEW, updated);

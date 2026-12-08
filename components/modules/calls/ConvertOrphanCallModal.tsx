@@ -16,18 +16,22 @@ export function ConvertOrphanCallModal({ call, onClose }: ConvertOrphanCallModal
   const { convertOrphanCallToLead } = useOperationsSuiteMutations();
 
   const activeServices = services.filter((s) => s.active);
+  const firstActiveExecId = users.find((u) => u.active && u.role !== "CUSTOMER")?.id ?? "";
 
   const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [email, setEmail] = useState("");
   const [serviceCategory, setServiceCategory] = useState<string>("");
-  const [assignedToId, setAssignedToId] = useState("usr-exec-1");
+  const [assignedToId, setAssignedToId] = useState("");
 
   useEffect(() => {
     if (!serviceCategory && activeServices.length > 0) {
       setServiceCategory(activeServices[0].name);
     }
-  }, [activeServices, serviceCategory]);
+    if (!assignedToId && firstActiveExecId) {
+      setAssignedToId(firstActiveExecId);
+    }
+  }, [activeServices, serviceCategory, firstActiveExecId, assignedToId]);
 
   const execOptions = [
     { value: "", label: "Unassigned (Leave in Queue)" },

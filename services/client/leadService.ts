@@ -11,7 +11,9 @@ import {
 } from "@/data";
 import {
   TB_STORAGE_KEYS,
+  apiRequest,
   calculateLeadScore,
+  isApiDataMode,
   readStorageJson,
   writeStorageJson,
 } from "@/lib";
@@ -41,17 +43,37 @@ function parseTags(raw?: string): string[] {
     .filter(Boolean);
 }
 
+interface LeadDetailBundle {
+  lead: Lead;
+  activities: ActivityEntry[];
+  stageHistory: StageChangeLog[];
+  attachments: LeadAttachment[];
+}
+
 export const leadService = {
   async list(): Promise<Lead[]> {
+    if (isApiDataMode) {
+      return apiRequest<Lead[]>("/api/leads");
+    }
     return readStorageJson<Lead[]>(TB_STORAGE_KEYS.LEADS, MOCK_LEADS);
   },
 
   async getById(id: string): Promise<Lead | null> {
+    if (isApiDataMode) {
+      const detail = await apiRequest<LeadDetailBundle>(`/api/leads/${id}`);
+      return detail.lead;
+    }
     const items = await this.list();
     return items.find((item) => item.id === id) ?? null;
   },
 
   async create(values: LeadFormValues, actorName = "Super Admin"): Promise<Lead> {
+    if (isApiDataMode) {
+      return apiRequest<Lead>("/api/leads", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+    }
     const existing = await this.list();
     const users = readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
     const owner = users.find((u) => u.id === values.assignedToId) ?? null;
@@ -100,6 +122,12 @@ export const leadService = {
   },
 
   async update(id: string, values: Partial<LeadFormValues>): Promise<Lead | null> {
+    if (isApiDataMode) {
+      return apiRequest<Lead>(`/api/leads/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(values),
+      });
+    }
     const existing = await this.list();
     const users = readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
     const now = new Date().toISOString();
@@ -147,6 +175,13 @@ export const leadService = {
   },
 
   async bulkAssign(leadIds: string[], ownerId: string | null): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/leads/bulk-assign", {
+        method: "POST",
+        body: JSON.stringify({ leadIds, ownerId }),
+      });
+      return;
+    }
     const existing = await this.list();
     const users = readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
     const owner = ownerId ? users.find((u) => u.id === ownerId) ?? null : null;
@@ -169,6 +204,13 @@ export const leadService = {
   },
 
   async bulkUpdateStage(leadIds: string[], toStageId: string, actorName = "Super Admin"): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/leads/bulk-stage", {
+        method: "POST",
+        body: JSON.stringify({ leadIds, stageId: toStageId }),
+      });
+      return;
+    }
     const existing = await this.list();
     const stages = readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES);
     const toStage = stages.find((s) => s.id === toStageId);
@@ -184,8 +226,8 @@ export const leadService = {
         id: `stgh-${Date.now()}-${lead.id}`,
         entityType: "LEAD",
         entityId: lead.id,
-        fromStageName: fromStage?.name ?? "Previous",
-        toStageName: toStage?.name ?? "Updated",
+        fromStageName: fromStage?.name ?? "Previous Stage",
+        toStageName: toStage?.name ?? "Updated Stage",
         changedByName: actorName,
         changedAt: now,
       });
@@ -201,6 +243,13 @@ export const leadService = {
   },
 
   async deleteMany(leadIds: string[]): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/leads/bulk-delete", {
+        method: "POST",
+        body: JSON.stringify({ leadIds }),
+      });
+      return;
+    }
     const existing = await this.list();
     const idSet = new Set(leadIds);
     writeStorageJson(
@@ -210,12 +259,17 @@ export const leadService = {
   },
 
   async importRows(rows: LeadFormValues[], actorName = "Super Admin"): Promise<number> {
-    let imported = 0;
+    if (isApiDataMode) {
+      const res = await apiRequest<{ importedCount: number }>("/api/leads/import", {
+        method: "POST",
+        body: JSON.stringify({ rows }),
+      });
+      return res.importedCount;
+    }
     for (const row of rows) {
       await this.create(row, actorName);
-      imported++;
     }
-    return imported;
+    return rows.length;
   },
 
   async convertToCustomer(
@@ -223,11 +277,20 @@ export const leadService = {
     input: { gstOrPanRef?: string; customerStageId: string; portalEnabled: boolean; temporaryPassword?: string },
     actorName = "Super Admin",
   ): Promise<LeadConversionResult> {
+    if (isApiDataMode) {
+      return apiRequest<LeadConversionResult>(`/api/leads/${leadId}/convert`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const leads = await this.list();
     const lead = leads.find((l) => l.id === leadId);
     if (!lead) throw new Error("Lead record not found");
 
     const customers = readStorageJson<Customer[]>(TB_STORAGE_KEYS.CUSTOMERS, []);
+    const stages = readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES);
+    const wonStageId =
+      stages.find((s) => s.scope === "LEAD" && s.isTerminalWon)?.id ?? "stg-lead-converted";
     const now = new Date().toISOString();
     const customerId = `cust-${Date.now()}`;
     const customerCode = `TB-C-${String(41 + customers.length + 1).padStart(3, "0")}`;
@@ -252,17 +315,15 @@ export const leadService = {
     };
 
     writeStorageJson(TB_STORAGE_KEYS.CUSTOMERS, [newCustomer, ...customers]);
-
-    const convertedStage = "stg-lead-converted";
     writeStorageJson(
       TB_STORAGE_KEYS.LEADS,
       leads.map((l) =>
         l.id === leadId
           ? {
               ...l,
-              stageId: convertedStage,
+              stageId: wonStageId,
               convertedCustomerId: customerId,
-              leadScore: calculateLeadScore({ ...l, stageId: convertedStage }),
+              leadScore: calculateLeadScore({ ...l, stageId: wonStageId }),
               updatedAt: now,
             }
           : l,
@@ -272,13 +333,17 @@ export const leadService = {
     const tasks = readStorageJson<TaskItem[]>(TB_STORAGE_KEYS.TASKS, []);
     writeStorageJson(
       TB_STORAGE_KEYS.TASKS,
-      tasks.map((t) => (t.entityType === "LEAD" && t.entityId === leadId ? { ...t, entityType: "CUSTOMER", entityId: customerId } : t)),
+      tasks.map((t) =>
+        t.entityType === "LEAD" && t.entityId === leadId ? { ...t, entityType: "CUSTOMER", entityId: customerId } : t,
+      ),
     );
 
     const followUps = readStorageJson<FollowUpItem[]>(TB_STORAGE_KEYS.FOLLOW_UPS, []);
     writeStorageJson(
       TB_STORAGE_KEYS.FOLLOW_UPS,
-      followUps.map((f) => (f.entityType === "LEAD" && f.entityId === leadId ? { ...f, entityType: "CUSTOMER", entityId: customerId } : f)),
+      followUps.map((f) =>
+        f.entityType === "LEAD" && f.entityId === leadId ? { ...f, entityType: "CUSTOMER", entityId: customerId } : f,
+      ),
     );
 
     await this.appendActivity({
@@ -299,14 +364,26 @@ export const leadService = {
   },
 
   async listSources(): Promise<LeadSourceConfig[]> {
+    if (isApiDataMode) {
+      return apiRequest<LeadSourceConfig[]>("/api/leads/sources");
+    }
     return readStorageJson<LeadSourceConfig[]>(TB_STORAGE_KEYS.LEAD_SOURCES, MOCK_LEAD_SOURCES);
   },
 
   async listSubSources(): Promise<LeadSubSourceConfig[]> {
+    if (isApiDataMode) {
+      return apiRequest<LeadSubSourceConfig[]>("/api/leads/sub-sources");
+    }
     return readStorageJson<LeadSubSourceConfig[]>(TB_STORAGE_KEYS.LEAD_SUB_SOURCES, MOCK_LEAD_SUB_SOURCES);
   },
 
   async createSource(input: { name: string; code: string; colorHex: string }): Promise<LeadSourceConfig> {
+    if (isApiDataMode) {
+      return apiRequest<LeadSourceConfig>("/api/leads/sources", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const existing = await this.listSources();
     const next: LeadSourceConfig = {
       id: `src-${Date.now()}`,
@@ -320,6 +397,13 @@ export const leadService = {
   },
 
   async toggleSource(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/leads/sources/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ toggle: true }),
+      });
+      return;
+    }
     const existing = await this.listSources();
     writeStorageJson(
       TB_STORAGE_KEYS.LEAD_SOURCES,
@@ -331,6 +415,13 @@ export const leadService = {
     id: string,
     patch: Partial<Pick<LeadSourceConfig, "name" | "code" | "colorHex" | "active">>,
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/leads/sources/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
     const existing = await this.listSources();
     writeStorageJson(
       TB_STORAGE_KEYS.LEAD_SOURCES,
@@ -347,6 +438,10 @@ export const leadService = {
   },
 
   async deleteSource(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/leads/sources/${id}`, { method: "DELETE" });
+      return;
+    }
     const existing = await this.listSources();
     const target = existing.find((s) => s.id === id);
     writeStorageJson(
@@ -363,6 +458,12 @@ export const leadService = {
   },
 
   async createSubSource(input: { sourceCode: string; name: string; code: string }): Promise<LeadSubSourceConfig> {
+    if (isApiDataMode) {
+      return apiRequest<LeadSubSourceConfig>("/api/leads/sub-sources", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const existing = await this.listSubSources();
     const next: LeadSubSourceConfig = {
       id: `sub-${Date.now()}`,
@@ -376,6 +477,10 @@ export const leadService = {
   },
 
   async toggleSubSource(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/leads/sub-sources/${id}`, { method: "PATCH" });
+      return;
+    }
     const existing = await this.listSubSources();
     writeStorageJson(
       TB_STORAGE_KEYS.LEAD_SUB_SOURCES,
@@ -384,6 +489,10 @@ export const leadService = {
   },
 
   async deleteSubSource(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/leads/sub-sources/${id}`, { method: "DELETE" });
+      return;
+    }
     const existing = await this.listSubSources();
     writeStorageJson(
       TB_STORAGE_KEYS.LEAD_SUB_SOURCES,
@@ -392,10 +501,19 @@ export const leadService = {
   },
 
   async listSavedViews(): Promise<SavedLeadView[]> {
+    if (isApiDataMode) {
+      return apiRequest<SavedLeadView[]>("/api/leads/views");
+    }
     return readStorageJson<SavedLeadView[]>(TB_STORAGE_KEYS.SAVED_VIEWS, MOCK_SAVED_VIEWS);
   },
 
   async saveView(view: Omit<SavedLeadView, "id">): Promise<SavedLeadView> {
+    if (isApiDataMode) {
+      return apiRequest<SavedLeadView>("/api/leads/views", {
+        method: "POST",
+        body: JSON.stringify(view),
+      });
+    }
     const existing = await this.listSavedViews();
     const created: SavedLeadView = { ...view, id: `view-${Date.now()}` };
     writeStorageJson(TB_STORAGE_KEYS.SAVED_VIEWS, [...existing, created]);
@@ -403,21 +521,43 @@ export const leadService = {
   },
 
   async listActivities(entityType: EntityType, entityId: string): Promise<ActivityEntry[]> {
+    if (isApiDataMode) {
+      return apiRequest<ActivityEntry[]>(
+        `/api/activities?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`,
+      );
+    }
     const all = readStorageJson<ActivityEntry[]>(TB_STORAGE_KEYS.ACTIVITIES, MOCK_ACTIVITIES);
     return all.filter((item) => item.entityType === entityType && item.entityId === entityId);
   },
 
   async listStageHistory(entityId: string): Promise<StageChangeLog[]> {
+    if (isApiDataMode) {
+      const detail = await apiRequest<LeadDetailBundle>(`/api/leads/${entityId}`);
+      return detail.stageHistory;
+    }
     const all = readStorageJson<StageChangeLog[]>(TB_STORAGE_KEYS.STAGE_HISTORY, MOCK_STAGE_HISTORY);
     return all.filter((item) => item.entityId === entityId);
   },
 
   async listAttachments(leadId: string): Promise<LeadAttachment[]> {
+    if (isApiDataMode) {
+      return apiRequest<LeadAttachment[]>(`/api/leads/${leadId}/attachments`);
+    }
     const all = readStorageJson<LeadAttachment[]>(TB_STORAGE_KEYS.LEAD_ATTACHMENTS, MOCK_LEAD_ATTACHMENTS);
     return all.filter((item) => item.leadId === leadId);
   },
 
   async addAttachment(att: Omit<LeadAttachment, "id" | "uploadedAt">): Promise<LeadAttachment> {
+    if (isApiDataMode) {
+      return apiRequest<LeadAttachment>(`/api/leads/${att.leadId}/attachments`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: att.name,
+          category: att.category,
+          sizeLabel: att.sizeLabel,
+        }),
+      });
+    }
     const all = readStorageJson<LeadAttachment[]>(TB_STORAGE_KEYS.LEAD_ATTACHMENTS, MOCK_LEAD_ATTACHMENTS);
     const next: LeadAttachment = { ...att, id: `att-${Date.now()}`, uploadedAt: new Date().toISOString() };
     writeStorageJson(TB_STORAGE_KEYS.LEAD_ATTACHMENTS, [next, ...all]);
@@ -425,6 +565,12 @@ export const leadService = {
   },
 
   async appendActivity(entry: Omit<ActivityEntry, "id" | "createdAt">): Promise<ActivityEntry> {
+    if (isApiDataMode && entry.entityType === "LEAD") {
+      return apiRequest<ActivityEntry>(`/api/leads/${entry.entityId}/notes`, {
+        method: "POST",
+        body: JSON.stringify({ note: entry.description }),
+      });
+    }
     const all = readStorageJson<ActivityEntry[]>(TB_STORAGE_KEYS.ACTIVITIES, MOCK_ACTIVITIES);
     const next: ActivityEntry = { ...entry, id: `act-${Date.now()}`, createdAt: new Date().toISOString() };
     writeStorageJson(TB_STORAGE_KEYS.ACTIVITIES, [next, ...all]);

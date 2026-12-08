@@ -43,7 +43,7 @@ export function CreateTaskModal({
       dueDate: "",
       entityType,
       entityId,
-      assignedToId: teamOptions[0]?.value ?? "usr-exec-1",
+      assignedToId: teamOptions[0]?.value ?? "",
     },
   });
 

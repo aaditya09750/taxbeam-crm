@@ -3,7 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib";
 import type { LeadFormValues } from "@/lib/validations";
-import { crmClientService, leadService } from "@/services";
+import {
+  callService,
+  crmClientService,
+  leadService,
+  taskFollowUpService,
+  userSettingsService,
+} from "@/services";
 import type { CallLog, CallingProvider, FollowUpItem, PipelineStage, TaskItem } from "@/types";
 
 export function useDashboardQuery() {
@@ -99,14 +105,9 @@ export function useLeadMutations() {
 
   const updateLeadStage = useMutation({
     mutationFn: async ({ leadId, toStageId }: { leadId: string; toStageId: string }) => {
-      const leads = crmClientService.getLeads();
-      const stages = crmClientService.getStages();
-      const targetStage = stages.find((s) => s.id === toStageId);
-      const updated = leads.map((lead) =>
-        lead.id === leadId ? { ...lead, stageId: toStageId, updatedAt: new Date().toISOString() } : lead,
-      );
-      crmClientService.saveLeads(updated);
-      return targetStage?.name ?? "Updated";
+      await leadService.update(leadId, { stageId: toStageId });
+      const stages = await userSettingsService.listStages();
+      return stages.find((s) => s.id === toStageId)?.name ?? "Updated";
     },
     onSuccess: (stageName) => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
@@ -115,16 +116,7 @@ export function useLeadMutations() {
   });
 
   const logCall = useMutation({
-    mutationFn: async (entry: Omit<CallLog, "id" | "startedAt">) => {
-      const calls = crmClientService.getCallLogs();
-      const nextCall: CallLog = {
-        ...entry,
-        id: `call-${Date.now()}`,
-        startedAt: new Date().toISOString(),
-      };
-      crmClientService.saveCallLogs([nextCall, ...calls]);
-      return nextCall;
-    },
+    mutationFn: (entry: Omit<CallLog, "id" | "startedAt">) => callService.create(entry),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Call activity & notes saved.");
@@ -132,18 +124,8 @@ export function useLeadMutations() {
   });
 
   const createTask = useMutation({
-    mutationFn: async (task: Omit<TaskItem, "id" | "createdAt" | "completedAt" | "status">) => {
-      const tasks = crmClientService.getTasks();
-      const next: TaskItem = {
-        ...task,
-        id: `task-${Date.now()}`,
-        status: "PENDING",
-        completedAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      crmClientService.saveTasks([next, ...tasks]);
-      return next;
-    },
+    mutationFn: (task: Omit<TaskItem, "id" | "createdAt" | "completedAt" | "status">) =>
+      taskFollowUpService.createTask(task),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Task assigned with reminder active.");
@@ -151,18 +133,8 @@ export function useLeadMutations() {
   });
 
   const createFollowUp = useMutation({
-    mutationFn: async (fup: Omit<FollowUpItem, "id" | "createdAt" | "completedAt" | "status">) => {
-      const items = crmClientService.getFollowUps();
-      const next: FollowUpItem = {
-        ...fup,
-        id: `fup-${Date.now()}`,
-        status: "UPCOMING",
-        completedAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      crmClientService.saveFollowUps([next, ...items]);
-      return next;
-    },
+    mutationFn: (fup: Omit<FollowUpItem, "id" | "createdAt" | "completedAt" | "status">) =>
+      taskFollowUpService.createFollowUp(fup),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam"] });
       toast.success("Follow-up scheduled cleanly.");
@@ -170,22 +142,7 @@ export function useLeadMutations() {
   });
 
   const toggleCallingConnection = useMutation({
-    mutationFn: async (provider: CallingProvider) => {
-      const list = crmClientService.getCallingConnections();
-      const updated = list.map((conn) =>
-        conn.provider === provider
-          ? {
-              ...conn,
-              connected: !conn.connected,
-              accountEmail: !conn.connected ? "team@taxbeam.com" : null,
-              extensionNumber: !conn.connected ? (provider === "ZOOM_PHONE" ? "Ext 204" : "Ext 310") : null,
-              lastSyncedAt: !conn.connected ? new Date().toISOString() : null,
-            }
-          : conn,
-      );
-      crmClientService.saveCallingConnections(updated);
-      return updated;
-    },
+    mutationFn: (provider: CallingProvider) => userSettingsService.toggleCallingConnection(provider),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam", "calling-connections"] });
       toast.success("Calling integration state updated.");
@@ -193,19 +150,8 @@ export function useLeadMutations() {
   });
 
   const addPipelineStage = useMutation({
-    mutationFn: async (stage: Omit<PipelineStage, "id" | "slug" | "order" | "isDefault">) => {
-      const existing = crmClientService.getStages();
-      const scoped = existing.filter((s) => s.scope === stage.scope);
-      const next: PipelineStage = {
-        ...stage,
-        id: `stg-${Date.now()}`,
-        slug: stage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        order: scoped.length + 1,
-        isDefault: false,
-      };
-      crmClientService.saveStages([...existing, next]);
-      return next;
-    },
+    mutationFn: (stage: Omit<PipelineStage, "id" | "slug" | "order" | "isDefault">) =>
+      userSettingsService.addStage(stage),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["taxbeam", "stages"] });
       toast.success("Custom pipeline stage added.");

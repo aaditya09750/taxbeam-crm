@@ -3,11 +3,13 @@ import {
   DEFAULT_PIPELINE_STAGES,
   ROLE_DEFAULT_PERMISSIONS,
 } from "@/constants";
-import { MOCK_MANAGED_USERS, MOCK_NOTIFICATIONS } from "@/data";
-import { TB_STORAGE_KEYS, readStorageJson, writeStorageJson } from "@/lib";
+import { MOCK_CALLING_CONNECTIONS, MOCK_MANAGED_USERS, MOCK_NOTIFICATIONS } from "@/data";
+import { TB_STORAGE_KEYS, apiRequest, isApiDataMode, readStorageJson, writeStorageJson } from "@/lib";
 import type {
   AppNotification,
   BrandSettings,
+  CallingConnection,
+  CallingProvider,
   ManagedUser,
   ModuleKey,
   PipelineStage,
@@ -16,10 +18,19 @@ import type {
 
 export const userSettingsService = {
   async listUsers(): Promise<ManagedUser[]> {
+    if (isApiDataMode) {
+      return apiRequest<ManagedUser[]>("/api/users");
+    }
     return readStorageJson<ManagedUser[]>(TB_STORAGE_KEYS.USERS, MOCK_MANAGED_USERS);
   },
 
   async createUser(input: { name: string; email: string; phone: string; role: UserRole }): Promise<ManagedUser> {
+    if (isApiDataMode) {
+      return apiRequest<ManagedUser>("/api/users", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    }
     const existing = await this.listUsers();
     const created: ManagedUser = {
       id: `usr-${Date.now()}`,
@@ -42,6 +53,13 @@ export const userSettingsService = {
     userId: string,
     patch: { role?: UserRole; permissions?: ModuleKey[] },
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/users/${userId}/permissions`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
     const existing = await this.listUsers();
     writeStorageJson(
       TB_STORAGE_KEYS.USERS,
@@ -59,6 +77,13 @@ export const userSettingsService = {
   },
 
   async revokeUser(userId: string, reason: string, actorName = "Aarav Mehta"): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/users/${userId}/revoke`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      return;
+    }
     const existing = await this.listUsers();
     const now = new Date().toISOString();
     writeStorageJson(
@@ -78,6 +103,10 @@ export const userSettingsService = {
   },
 
   async reactivateUser(userId: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/users/${userId}/reactivate`, { method: "POST" });
+      return;
+    }
     const existing = await this.listUsers();
     writeStorageJson(
       TB_STORAGE_KEYS.USERS,
@@ -96,13 +125,43 @@ export const userSettingsService = {
   },
 
   async listStages(): Promise<PipelineStage[]> {
+    if (isApiDataMode) {
+      return apiRequest<PipelineStage[]>("/api/settings/stages");
+    }
     return readStorageJson<PipelineStage[]>(TB_STORAGE_KEYS.STAGES, DEFAULT_PIPELINE_STAGES);
+  },
+
+  async addStage(stage: Omit<PipelineStage, "id" | "slug" | "order" | "isDefault">): Promise<PipelineStage> {
+    if (isApiDataMode) {
+      return apiRequest<PipelineStage>("/api/settings/stages", {
+        method: "POST",
+        body: JSON.stringify(stage),
+      });
+    }
+    const existing = await this.listStages();
+    const scoped = existing.filter((s) => s.scope === stage.scope);
+    const created: PipelineStage = {
+      ...stage,
+      id: `stg-${Date.now()}`,
+      slug: stage.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      order: scoped.length + 1,
+      isDefault: false,
+    };
+    writeStorageJson(TB_STORAGE_KEYS.STAGES, [...existing, created]);
+    return created;
   },
 
   async updateStage(
     stageId: string,
     patch: Partial<Pick<PipelineStage, "name" | "colorTone" | "notifyOnEntry">>,
   ): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/settings/stages/${stageId}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      return;
+    }
     const stages = await this.listStages();
     writeStorageJson(
       TB_STORAGE_KEYS.STAGES,
@@ -119,6 +178,13 @@ export const userSettingsService = {
   },
 
   async reorderStage(stageId: string, direction: "up" | "down"): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/settings/stages/reorder", {
+        method: "POST",
+        body: JSON.stringify({ stageId, direction }),
+      });
+      return;
+    }
     const stages = await this.listStages();
     const target = stages.find((s) => s.id === stageId);
     if (!target) return;
@@ -142,6 +208,10 @@ export const userSettingsService = {
   },
 
   async deleteStage(stageId: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/settings/stages/${stageId}`, { method: "DELETE" });
+      return;
+    }
     const stages = await this.listStages();
     writeStorageJson(
       TB_STORAGE_KEYS.STAGES,
@@ -149,20 +219,66 @@ export const userSettingsService = {
     );
   },
 
+  async listCallingConnections(): Promise<CallingConnection[]> {
+    if (isApiDataMode) {
+      return apiRequest<CallingConnection[]>("/api/settings/calling");
+    }
+    return readStorageJson<CallingConnection[]>(TB_STORAGE_KEYS.CALLING_CONNECTIONS, MOCK_CALLING_CONNECTIONS);
+  },
+
+  async toggleCallingConnection(provider: CallingProvider): Promise<CallingConnection[]> {
+    if (isApiDataMode) {
+      return apiRequest<CallingConnection[]>("/api/settings/calling", {
+        method: "PATCH",
+        body: JSON.stringify({ provider }),
+      });
+    }
+    const list = await this.listCallingConnections();
+    const updated = list.map((conn) =>
+      conn.provider === provider
+        ? {
+            ...conn,
+            connected: !conn.connected,
+            accountEmail: !conn.connected ? "team@taxbeam.com" : null,
+            extensionNumber: !conn.connected ? (provider === "ZOOM_PHONE" ? "Ext 204" : "Ext 310") : null,
+            lastSyncedAt: !conn.connected ? new Date().toISOString() : null,
+          }
+        : conn,
+    );
+    writeStorageJson(TB_STORAGE_KEYS.CALLING_CONNECTIONS, updated);
+    return updated;
+  },
+
   async getBranding(): Promise<BrandSettings> {
+    if (isApiDataMode) {
+      return apiRequest<BrandSettings>("/api/settings/branding");
+    }
     return readStorageJson<BrandSettings>(TB_STORAGE_KEYS.BRANDING, DEFAULT_BRAND_SETTINGS);
   },
 
   async saveBranding(settings: BrandSettings): Promise<BrandSettings> {
+    if (isApiDataMode) {
+      return apiRequest<BrandSettings>("/api/settings/branding", {
+        method: "PATCH",
+        body: JSON.stringify(settings),
+      });
+    }
     writeStorageJson(TB_STORAGE_KEYS.BRANDING, settings);
     return settings;
   },
 
   async listNotifications(): Promise<AppNotification[]> {
+    if (isApiDataMode) {
+      return apiRequest<AppNotification[]>("/api/notifications");
+    }
     return readStorageJson<AppNotification[]>(TB_STORAGE_KEYS.NOTIFICATIONS, MOCK_NOTIFICATIONS);
   },
 
   async markNotificationRead(id: string): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest(`/api/notifications/${id}/read`, { method: "PATCH" });
+      return;
+    }
     const all = await this.listNotifications();
     writeStorageJson(
       TB_STORAGE_KEYS.NOTIFICATIONS,
@@ -171,6 +287,10 @@ export const userSettingsService = {
   },
 
   async markAllNotificationsRead(): Promise<void> {
+    if (isApiDataMode) {
+      await apiRequest("/api/notifications/read-all", { method: "POST" });
+      return;
+    }
     const all = await this.listNotifications();
     writeStorageJson(
       TB_STORAGE_KEYS.NOTIFICATIONS,
