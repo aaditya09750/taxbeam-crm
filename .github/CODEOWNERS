@@ -1,0 +1,16 @@
+# Security & Automation Gates (add a second trusted maintainer if expanding team)
+/.github/** @aaditya09750
+/scripts/security/** @aaditya09750
+
+# Package, Lockfile & Environment Rules
+/package.json @aaditya09750
+/pnpm-lock.yaml @aaditya09750
+/.gitignore @aaditya09750
+/.env* @aaditya09750
+
+# Build & Tooling Configs
+/postcss.config.* @aaditya09750
+/next.config.* @aaditya09750
+/eslint.config.* @aaditya09750
+/tsconfig*.json @aaditya09750
+/.vscode/** @aaditya09750
